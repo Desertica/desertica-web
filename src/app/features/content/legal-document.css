@@ -139,3 +139,8 @@
     break-inside: avoid;
   }
 }
+
+/* An accordion panel holding only the viewer stays `inline`, where `h-0` and `overflow: hidden` do nothing. */
+.legal-text-version hlm-accordion-content {
+  display: block;
+}
