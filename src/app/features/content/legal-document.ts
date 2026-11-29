@@ -21,7 +21,7 @@ import { whatsappGlyph } from '../../core/layout/footer-social-icons';
 import { legalOutline } from './legal-outline';
 
 /**
- * A legal document laid out as a formal paper (title block, index, numbered sections, Latin Modern), and the
+ * A legal document laid out as a formal paper (title block, index, numbered sections, Charter), and the
  * same paper with a "coming soon" note and the site contact when no version is published or the API failed.
  */
 @Component({
