@@ -70,7 +70,8 @@ export function contentSecurityPolicy(
       ...culqi3dsScripts,
       ...cardinal,
     ],
-    'frame-src': [culqi, ...cardinal, turnstile, 'https://www.googletagmanager.com'],
+    // 'self': the legal pages show their PDF (`/api/legal-pdf/*`) in a viewer.
+    'frame-src': ["'self'", culqi, ...cardinal, turnstile, 'https://www.googletagmanager.com'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'", culqi, ...cardinal],

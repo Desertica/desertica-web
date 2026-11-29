@@ -13,6 +13,7 @@ import { apiProxy } from './api-proxy';
 import { healthz } from './healthz';
 import { imageProxy } from './image-proxy';
 import { formsProxy } from './forms-proxy';
+import { legalPdfProxy } from './legal-pdf-proxy';
 import { localeRoutes } from './locale-routes';
 import { previewGate } from './preview';
 import { createPageCache, pageCacheKey } from './page-cache';
@@ -88,6 +89,9 @@ app.use(
   '/api/forms',
   formsProxy({ apiUrl }),
 );
+
+/** Legal document PDFs (typeset with LaTeX by desertica-api) for the viewer on the legal pages. */
+app.use('/api/legal-pdf', legalPdfProxy({ apiUrl }));
 
 /** The booking engine's public calls reach desertica-api through here (off until the flag is on). */
 app.use(

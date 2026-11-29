@@ -107,6 +107,7 @@ src/page-cache.ts              # 10 s in-memory cache of rendered public pages
 src/forms-proxy.ts             # /api/forms/* -> Strapi or the API (validation + rate limit)
 src/forms-validation.ts        # field specs for those forms
 src/api-proxy.ts               # /api/public/* -> desertica-api (booking engine)
+src/legal-pdf-proxy.ts         # /api/legal-pdf/:kind -> desertica-api: legal document PDF (LaTeX) for the viewer
 src/image-proxy.ts             # /_img: resizes CMS images to WebP
 src/rate-limit.ts, src/image-widths.ts
 scripts/build-cms-seed.mjs     # regenerates the CMS seed (../desertica-cms/seed/catalog.json) from the static catalog

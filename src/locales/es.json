@@ -72,7 +72,7 @@
     "USD": "Dólares (USD)",
     "PEN": "Soles (PEN)"
   },
-  "legal": { "contents": "Índice", "downloadPdf": "Descargar PDF", "print": "Imprimir", "soon": "Este documento estará disponible pronto.", "askEmail": "Si lo necesitas, escríbenos a {email}.", "whatsapp": "Escríbenos por WhatsApp" },
+  "legal": { "openPdf": "Abrir PDF", "textVersion": "Ver en texto", "contents": "Índice", "downloadPdf": "Descargar PDF", "print": "Imprimir", "soon": "Este documento estará disponible pronto.", "askEmail": "Si lo necesitas, escríbenos a {email}.", "whatsapp": "Escríbenos por WhatsApp" },
   "pages": {
     "landingLead": "Landing (SSG). Experiencias y reservas vienen después.",
     "mappedRoutes": "Rutas mapeadas",

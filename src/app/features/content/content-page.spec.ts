@@ -43,13 +43,20 @@ describe('ContentPage legal documents', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toContain('Terms published in the backoffice');
     expect(el.textContent).toContain('The text the customer accepts.');
-    expect(el.querySelector('#legal-version')?.textContent?.trim()).toBe('In force since November 10, 2026');
+    expect(el.querySelector('#legal-version')?.textContent?.trim()).toBe(
+      'In force since November 10, 2026',
+    );
     const toc = [...el.querySelectorAll('.legal-toc .hidden a')].map((a) => a.getAttribute('href'));
     expect(toc.map((href) => href?.split('#')[1])).toEqual(['sec-1', 'sec-2']);
     expect(el.querySelector('#sec-2')?.textContent).toBe('2. Prices');
     expect(
-      TestBed.inject(TransferState).get(makeStateKey<typeof DOC>('legal:TERMS:en'), null)?.id,
-    ).toBe(DOC.id);
+      TestBed.inject(TransferState).get(
+        makeStateKey<{ doc: typeof DOC; pdf: boolean }>('legal:TERMS:en'),
+        null,
+      ),
+    ).toEqual({ doc: DOC, pdf: false });
+    // Without a PDF the paper shows the text and no viewer.
+    expect(el.querySelector('#legal-viewer')).toBeNull();
   });
 
   it('shows the coming-soon paper and logs it when no version is published', async () => {
@@ -70,7 +77,10 @@ describe('ContentPage legal documents', () => {
   it('reads the server copy in the browser instead of calling the API', async () => {
     mock = mockApi({});
     setup('browser');
-    TestBed.inject(TransferState).set(makeStateKey<typeof DOC>('legal:TERMS:en'), DOC);
+    TestBed.inject(TransferState).set(
+      makeStateKey<{ doc: typeof DOC; pdf: boolean }>('legal:TERMS:en'),
+      { doc: DOC, pdf: true },
+    );
     const fixture = TestBed.createComponent(ContentPage);
     await settle(fixture);
 
@@ -78,6 +88,33 @@ describe('ContentPage legal documents', () => {
       'Terms published',
     );
     expect(mock.calls).toHaveLength(0);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#legal-viewer')).not.toBeNull();
+  });
+
+  it('shows the LaTeX PDF in the viewer with its text under "View as text" when the API can typeset it', async () => {
+    mock = mockApi({
+      'GET /public/legal-documents/TERMS': () => ({ body: DOC }),
+      'GET /public/legal-documents/TERMS/pdf': () => ({
+        body: '%PDF',
+        headers: { 'content-type': 'application/pdf' },
+      }),
+    });
+    setup('server');
+    const fixture = TestBed.createComponent(ContentPage);
+    await settle(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#legal-viewer')?.getAttribute('src')).toBe(
+      '/api/legal-pdf/TERMS?locale=en#view=FitH',
+    );
+    expect(el.querySelector('#legal-open-pdf')?.getAttribute('href')).toBe(
+      '/api/legal-pdf/TERMS?locale=en',
+    );
+    expect(el.querySelector('#legal-pdf')?.hasAttribute('download')).toBe(true);
+    expect(el.querySelector('.legal-text-version')?.textContent).toContain('View as text');
+    // The text stays in the page for screen readers and search engines.
+    expect(el.textContent).toContain('The text the customer accepts.');
+    expect(el.textContent).not.toMatch(/version \d/i);
   });
 
   it('leaves pages that are not legal documents alone', async () => {

@@ -9,7 +9,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideDownload, lucidePrinter } from '@ng-icons/lucide';
+import { lucideDownload, lucideExternalLink, lucidePrinter } from '@ng-icons/lucide';
+import { DomSanitizer } from '@angular/platform-browser';
 import { HlmAccordionImports } from '@spartan-ng/helm/accordion';
 import { HlmButton } from '@spartan-ng/helm/button';
 import type { LegalDocumentWithText } from '../../core/api/booking-api';
@@ -21,8 +22,9 @@ import { whatsappGlyph } from '../../core/layout/footer-social-icons';
 import { legalOutline } from './legal-outline';
 
 /**
- * A legal document laid out as a formal paper (title block, index, numbered sections, Charter), and the
- * same paper with a "coming soon" note and the site contact when no version is published or the API failed.
+ * A legal document in a paper box: the PDF the API typesets with LaTeX in the browser's viewer (scroll, zoom,
+ * download, print) with its text under "Ver en texto" for screen readers, search engines and phones; the text alone
+ * when there is no PDF; and a "coming soon" note with the site contact when no version is published or the API failed.
  */
 @Component({
   selector: 'app-legal-document',
@@ -38,14 +40,19 @@ import { legalOutline } from './legal-outline';
     TranslatePipe,
     ContentBody,
   ],
-  providers: [provideIcons({ lucideDownload, lucidePrinter })],
+  providers: [provideIcons({ lucideDownload, lucideExternalLink, lucidePrinter })],
   template: `
     <article
-      class="legal-paper bg-card text-card-foreground border-border mx-auto max-w-2xl border px-6 py-10 shadow-sm sm:px-14 sm:py-16"
+      class="legal-paper bg-card text-card-foreground border-border mx-auto border shadow-sm"
+      [class]="
+        pdf() && doc()
+          ? 'max-w-4xl px-4 py-8 sm:px-8 sm:py-10'
+          : 'max-w-2xl px-6 py-10 sm:px-14 sm:py-16'
+      "
       [attr.lang]="locale()"
       id="legal-paper"
     >
-      @if (doc()) {
+      @if (doc() && !pdf()) {
         <div class="legal-actions mb-8 flex justify-end gap-2">
           <button hlmBtn variant="ghost" size="sm" type="button" (click)="print()" id="legal-pdf">
             <ng-icon name="lucideDownload" aria-hidden="true" />
@@ -71,40 +78,46 @@ import { legalOutline } from './legal-outline';
         }
       </header>
 
-      @if (doc()) {
-        @if (outline().sections.length) {
-          <nav
-            class="legal-toc font-document mt-10"
-            [attr.aria-label]="'legal.contents' | translate: i18n.locale()"
+      @if (doc() && pdf()) {
+        <div class="legal-actions mt-6 flex flex-wrap justify-center gap-2">
+          <a
+            hlmBtn
+            variant="outline"
+            size="sm"
+            [href]="pdfUrl()"
+            target="_blank"
+            rel="noopener"
+            id="legal-open-pdf"
           >
-            <div class="hidden sm:block">
-              <h2 class="text-lg">
-                {{ 'legal.contents' | translate: i18n.locale() }}
-              </h2>
-              <ng-container [ngTemplateOutlet]="toc" />
-            </div>
-            <hlm-accordion class="sm:hidden" type="single">
-              <hlm-accordion-item>
-                <hlm-accordion-trigger>{{
-                  'legal.contents' | translate: i18n.locale()
-                }}</hlm-accordion-trigger>
-                <hlm-accordion-content
-                  ><ng-container [ngTemplateOutlet]="toc"
-                /></hlm-accordion-content>
-              </hlm-accordion-item>
-            </hlm-accordion>
-          </nav>
-        }
-
-        <div class="font-document legal-text mt-10">
-          <app-content-body [markdown]="outline().preamble" />
-          @for (section of outline().sections; track section.id) {
-            <section [attr.aria-labelledby]="section.id">
-              <h2 class="text-xl" [id]="section.id">{{ section.title }}</h2>
-              <app-content-body [markdown]="section.body" />
-            </section>
-          }
+            <ng-icon name="lucideExternalLink" aria-hidden="true" />
+            {{ 'legal.openPdf' | translate: i18n.locale() }}
+          </a>
+          <a hlmBtn variant="ghost" size="sm" [href]="pdfUrl()" download id="legal-pdf">
+            <ng-icon name="lucideDownload" aria-hidden="true" />
+            {{ 'legal.downloadPdf' | translate: i18n.locale() }}
+          </a>
         </div>
+        <!-- Phones get the buttons and the text: their browsers do not show a PDF inside a page reliably. -->
+        <iframe
+          class="legal-viewer border-border mt-6 hidden h-[85svh] w-full border sm:block"
+          [src]="viewerUrl()"
+          [title]="title()"
+          id="legal-viewer"
+        ></iframe>
+        <hlm-accordion class="legal-text-version mt-6" type="single">
+          <hlm-accordion-item>
+            <hlm-accordion-trigger>{{
+              'legal.textVersion' | translate: i18n.locale()
+            }}</hlm-accordion-trigger>
+            <hlm-accordion-content>
+              <div class="mx-auto max-w-2xl pb-6 sm:px-6">
+                <ng-container [ngTemplateOutlet]="text" />
+              </div>
+            </hlm-accordion-content>
+          </hlm-accordion-item>
+        </hlm-accordion>
+      } @else if (doc()) {
+        <ng-container [ngTemplateOutlet]="text" />
       } @else {
         <div class="font-document legal-text mt-10" id="legal-soon">
           <p>{{ 'legal.soon' | translate: i18n.locale() }}</p>
@@ -135,6 +148,42 @@ import { legalOutline } from './legal-outline';
       }
     </article>
 
+    <ng-template #text>
+      @if (outline().sections.length) {
+        <nav
+          class="legal-toc font-document mt-10"
+          [attr.aria-label]="'legal.contents' | translate: i18n.locale()"
+        >
+          <div class="hidden sm:block">
+            <h2 class="text-lg">
+              {{ 'legal.contents' | translate: i18n.locale() }}
+            </h2>
+            <ng-container [ngTemplateOutlet]="toc" />
+          </div>
+          <hlm-accordion class="sm:hidden" type="single">
+            <hlm-accordion-item>
+              <hlm-accordion-trigger>{{
+                'legal.contents' | translate: i18n.locale()
+              }}</hlm-accordion-trigger>
+              <hlm-accordion-content
+                ><ng-container [ngTemplateOutlet]="toc"
+              /></hlm-accordion-content>
+            </hlm-accordion-item>
+          </hlm-accordion>
+        </nav>
+      }
+
+      <div class="font-document legal-text mt-10">
+        <app-content-body [markdown]="outline().preamble" />
+        @for (section of outline().sections; track section.id) {
+          <section [attr.aria-labelledby]="section.id">
+            <h2 class="text-xl" [id]="section.id">{{ section.title }}</h2>
+            <app-content-body [markdown]="section.body" />
+          </section>
+        }
+      </div>
+    </ng-template>
+
     <ng-template #toc>
       <ol class="mt-3 flex flex-col gap-1 text-sm">
         @for (section of outline().sections; track section.id) {
@@ -155,6 +204,10 @@ export class LegalDocument {
   /** The version in force; `null` when none is published or the API could not be read. */
   readonly doc = input<LegalDocumentWithText | null>(null);
   readonly title = input.required<string>();
+  /** Backoffice kind, for the PDF address. */
+  readonly kind = input<string>('');
+  /** The API typeset this version as a PDF: show it in the viewer. */
+  readonly pdf = input(false);
 
   private readonly catalog = inject(CatalogService);
   protected readonly i18n = inject(I18nService);
@@ -163,6 +216,15 @@ export class LegalDocument {
   protected readonly company = this.catalog.legal;
 
   protected readonly locale = computed(() => this.doc()?.locale ?? this.i18n.locale());
+  /** Same-origin route (`src/legal-pdf-proxy.ts`); the API URL never reaches the browser. */
+  protected readonly pdfUrl = computed(
+    () => `/api/legal-pdf/${this.kind()}?locale=${this.locale()}`,
+  );
+  private readonly sanitizer = inject(DomSanitizer);
+  // Built from a fixed path, the backoffice kind and the page language only, so it is safe to trust.
+  protected readonly viewerUrl = computed(() =>
+    this.sanitizer.bypassSecurityTrustResourceUrl(`${this.pdfUrl()}#view=FitH`),
+  );
   protected readonly outline = computed(() => legalOutline(this.doc()?.text ?? ''));
   private readonly ask = computed(() => this.i18n.t('legal.askEmail').split('{email}'));
   protected readonly askBefore = computed(() => this.ask()[0] ?? '');
@@ -173,9 +235,7 @@ export class LegalDocument {
       dateStyle: 'long',
       timeZone: 'America/Lima',
     }).format(new Date(doc.publishedAt));
-    return this.i18n
-      .t('pages.legalVersion')
-      .replace('{date}', date);
+    return this.i18n.t('pages.legalVersion').replace('{date}', date);
   }
 
   /** "Download PDF" is the same dialog: the browser saves the print sheet (only the paper) as PDF. */

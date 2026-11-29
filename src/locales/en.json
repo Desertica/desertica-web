@@ -72,7 +72,7 @@
     "USD": "US dollars (USD)",
     "PEN": "Peruvian soles (PEN)"
   },
-  "legal": { "contents": "Contents", "downloadPdf": "Download PDF", "print": "Print", "soon": "This document will be available soon.", "askEmail": "If you need it, write to us at {email}.", "whatsapp": "Message us on WhatsApp" },
+  "legal": { "openPdf": "Open PDF", "textVersion": "View as text", "contents": "Contents", "downloadPdf": "Download PDF", "print": "Print", "soon": "This document will be available soon.", "askEmail": "If you need it, write to us at {email}.", "whatsapp": "Message us on WhatsApp" },
   "pages": {
     "landingLead": "Landing (SSG). Experiences and reservations come next.",
     "mappedRoutes": "Mapped routes",

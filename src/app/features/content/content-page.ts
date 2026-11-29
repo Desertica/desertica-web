@@ -57,7 +57,12 @@ const LEGAL_KINDS = {
     }
     @if (legalKind) {
       <section class="px-4 py-12 sm:px-6">
-        <app-legal-document [doc]="legal()" [title]="title()" />
+        <app-legal-document
+          [doc]="legal()"
+          [title]="title()"
+          [kind]="legalKind"
+          [pdf]="legalPdf()"
+        />
       </section>
     } @else {
       <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
@@ -107,6 +112,8 @@ export class ContentPage {
   protected readonly legalKind = LEGAL_KINDS[(this.data().slug ?? '') as keyof typeof LEGAL_KINDS];
   /** Version published in the backoffice; `null` until loaded, when none is published or the API failed. */
   protected readonly legal = signal<LegalDocumentWithText | null>(null);
+  /** The API typeset that version as a PDF (LaTeX): the page shows it in the viewer, else only the text. */
+  protected readonly legalPdf = signal(false);
 
   protected readonly title = computed(
     () => this.legal()?.title || this.cms()?.title || this.i18n.t(this.data().titleKey ?? ''),
@@ -141,10 +148,14 @@ export class ContentPage {
       return;
     }
 
-    const key = makeStateKey<LegalDocumentWithText | null>(`legal:${kind}:${this.i18n.locale()}`);
+    const key = makeStateKey<{ doc: LegalDocumentWithText | null; pdf: boolean }>(
+      `legal:${kind}:${this.i18n.locale()}`,
+    );
     const state = inject(TransferState);
     if (!isPlatformServer(inject(PLATFORM_ID))) {
-      this.legal.set(state.get(key, null));
+      const saved = state.get(key, null);
+      this.legal.set(saved?.doc ?? null);
+      this.legalPdf.set(saved?.pdf ?? false);
       return;
     }
 
@@ -162,8 +173,13 @@ export class ContentPage {
         const log = result.status === 404 ? console.warn : console.error;
         log(`[legal] ${kind} (${this.i18n.locale()}): ${result.status} ${result.message}`);
       }
-      state.set(key, doc);
+      const pdf = !!doc && (await api.legalDocumentPdf(kind, this.i18n.locale()));
+      if (doc && !pdf) {
+        console.error(`[legal] ${kind} (${this.i18n.locale()}): no PDF, showing the text only`);
+      }
+      state.set(key, { doc, pdf });
       this.legal.set(doc);
+      this.legalPdf.set(pdf);
     });
   }
 }
