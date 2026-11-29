@@ -237,22 +237,25 @@
   opacity: 0.055;
 }
 
-/* Con el overlay a pantalla completa el fondo verde sobra: al desvanecerse teñía la página. */
+/* El verde solo acompaña al dibujo del logo: se retira con él (hero-rest) y no está bajo el overlay,
+   porque todo lo que aparece con fundido encima se teñía de verde. */
 html[data-intro='pending'],
-html[data-intro='playing']:not(:has(app-intro-overlay)),
+html[data-intro='playing']:not(:has(app-intro-overlay, .wordmark-stage.hero-rest)),
 html[data-intro='pending'] body,
-html[data-intro='playing']:not(:has(app-intro-overlay)) body {
-  background: var(--primary);
+html[data-intro='playing']:not(:has(app-intro-overlay, .wordmark-stage.hero-rest)) body,
+html[data-intro='pending'] app-landing [data-hero],
+html[data-intro='playing']:not(:has(.wordmark-stage.hero-rest)) app-landing [data-hero] {
+  background-color: var(--primary);
 }
 
-/* Opaco mientras dura la intro: translúcido dejaba ver el verde y saltaba al terminar. */
-html[data-intro='playing'] app-site-header header {
-  background: var(--background);
+html[data-intro='playing'],
+html[data-intro='playing'] body,
+html[data-intro='playing'] app-landing [data-hero] {
+  transition: background-color 0.45s ease;
 }
 
 html[data-intro='pending'] app-landing [data-hero],
 html[data-intro='playing'] app-landing [data-hero] {
-  background: var(--primary);
   color: #ffffff;
 }
 
