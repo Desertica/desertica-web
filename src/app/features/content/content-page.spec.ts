@@ -43,7 +43,7 @@ describe('ContentPage legal documents', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toContain('Terms published in the backoffice');
     expect(el.textContent).toContain('The text the customer accepts.');
-    expect(el.querySelector('#legal-version')?.textContent).toContain('3');
+    expect(el.querySelector('#legal-version')?.textContent?.trim()).toBe('In force since November 10, 2026');
     const toc = [...el.querySelectorAll('.legal-toc .hidden a')].map((a) => a.getAttribute('href'));
     expect(toc.map((href) => href?.split('#')[1])).toEqual(['sec-1', 'sec-2']);
     expect(el.querySelector('#sec-2')?.textContent).toBe('2. Prices');

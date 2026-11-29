@@ -366,9 +366,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                   <hlm-checkbox class="mt-0.5" required [inputId]="'accept-' + kind" [formControl]="form.controls.accept.controls[kind]" />
                   <span>
                     {{ sentence.before }}<a [routerLink]="legalPath[kind]" target="_blank" class="underline underline-offset-4 focus-visible:underline">{{ sentence.link }}</a>{{ sentence.after }}
-                    @if (legal()[kind]; as document) {
-                      <span class="text-muted-foreground"> {{ versionNote(document.version) }}</span>
-                    } <span class="text-tierra" aria-hidden="true">*</span>
+                    <span class="text-tierra" aria-hidden="true">*</span>
                   </span>
                 </label>
                 @if (invalid(form.controls.accept.controls[kind])) {
@@ -613,10 +611,6 @@ export class Checkout {
   protected acceptSentence(kind: LegalKind): { before: string; link: string; after: string } {
     const [before = '', link = '', after = ''] = this.i18n.t(`checkout.acceptDoc.${kind}`).split(/\[|\]/);
     return { before, link, after };
-  }
-
-  protected versionNote(version: number | string): string {
-    return this.i18n.t('checkout.versionNote').replace('{version}', String(version));
   }
 
   protected onCountry(value: unknown): void {

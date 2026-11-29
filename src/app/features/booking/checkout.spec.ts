@@ -117,9 +117,8 @@ describe('Checkout', () => {
     expect(deposit).toContain('The rest ($126.40) is paid on the day of the tour.');
     expect(root.querySelector('label[for="accept-CANCELLATION"] a')?.getAttribute('href')).toBe('/cancellation');
     expect(root.textContent?.replace(/\s+/g, ' ')).toContain('2 adults · 1 child');
-    expect(root.querySelector('label[for="accept-PRIVACY"]')?.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^I accept the privacy policy \(version \d+\) ?\*$/);
-    expect(root.textContent).toContain('version 2');
-    expect(root.textContent).toContain('version 4');
+    expect(root.querySelector('label[for="accept-PRIVACY"]')?.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^I accept the privacy policy ?\*$/);
+    expect(root.textContent).not.toMatch(/\(version \d+\)/);
     expect(root.querySelectorAll('select, input[type="checkbox"]')).toHaveLength(0);
     expect(root.querySelector('app-required-note')).not.toBeNull();
     expect(root.querySelector('label[for="c-first"] .text-tierra')).not.toBeNull();

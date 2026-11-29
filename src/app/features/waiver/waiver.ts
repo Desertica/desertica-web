@@ -83,7 +83,6 @@ type Load = 'loading' | 'ready' | 'missing' | 'error';
                 @if (current.minHeightCm) {
                   <p>{{ 'waiver.minHeight' | translate: i18n.locale() }}: {{ current.minHeightCm }} cm</p>
                 }
-                <p class="text-muted-foreground">{{ 'waiver.version' | translate: i18n.locale() }} {{ current.version }}</p>
               </div>
             </section>
 

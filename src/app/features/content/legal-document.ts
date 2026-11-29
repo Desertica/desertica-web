@@ -175,7 +175,6 @@ export class LegalDocument {
     }).format(new Date(doc.publishedAt));
     return this.i18n
       .t('pages.legalVersion')
-      .replace('{version}', String(doc.version))
       .replace('{date}', date);
   }
 

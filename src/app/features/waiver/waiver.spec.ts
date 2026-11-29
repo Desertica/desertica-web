@@ -51,7 +51,7 @@ describe('Waiver', () => {
     return { fixture, root, type, check, submit };
   };
 
-  it('shows the waiver, its version and the requirements, and signs it with the contract fields', async () => {
+  it('shows the waiver and the requirements, without its version number, and signs it with the contract fields', async () => {
     await setup();
     const { root, type, check, submit } = await mount({
       'GET /public/waivers/*': () => ({ body: FORM }),
@@ -60,7 +60,7 @@ describe('Waiver', () => {
 
     expect(mock?.calls[0]?.path).toBe('/public/waivers/wv-token-1');
     expect(root.textContent).toContain('Ana Quispe');
-    expect(root.textContent).toContain('Waiver version 3');
+    expect(root.textContent).not.toMatch(/version/i);
     expect(root.textContent).toContain('Minimum age (years): 8');
     expect(root.textContent).toContain('120 cm');
     expect(root.querySelector('article')?.textContent).toContain('I accept the risks of the dunes.');
