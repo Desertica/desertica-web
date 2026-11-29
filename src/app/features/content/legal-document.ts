@@ -46,7 +46,7 @@ import { legalOutline } from './legal-outline';
       class="legal-paper bg-card text-card-foreground border-border mx-auto border shadow-sm"
       [class]="
         pdf() && doc()
-          ? 'max-w-4xl px-4 py-8 sm:px-8 sm:py-10'
+          ? 'max-w-3xl px-4 py-8 sm:px-8 sm:py-10'
           : 'max-w-2xl px-6 py-10 sm:px-14 sm:py-16'
       "
       [attr.lang]="locale()"
@@ -97,14 +97,23 @@ import { legalOutline } from './legal-outline';
             {{ 'legal.downloadPdf' | translate: i18n.locale() }}
           </a>
         </div>
-        <!-- Phones get the buttons and the text: their browsers do not show a PDF inside a page reliably. -->
-        <iframe
-          class="legal-viewer border-border mt-6 hidden h-[85svh] w-full border sm:block"
-          [src]="viewerUrl()"
-          [title]="title()"
-          id="legal-viewer"
-        ></iframe>
-        <hlm-accordion class="legal-text-version mt-6" type="single">
+        <!-- Both closed: the page opens on the title and the buttons, and the PDF loads only when shown. -->
+        <hlm-accordion class="legal-text-version mt-6" type="multiple">
+          <!-- Phones skip the viewer: their browsers do not show a PDF inside a page reliably. -->
+          <hlm-accordion-item class="hidden sm:block">
+            <hlm-accordion-trigger>{{
+              'legal.viewPdf' | translate: i18n.locale()
+            }}</hlm-accordion-trigger>
+            <hlm-accordion-content>
+              <iframe
+                class="legal-viewer border-border mb-4 h-[85svh] w-full border"
+                [src]="viewerUrl()"
+                [title]="title()"
+                loading="lazy"
+                id="legal-viewer"
+              ></iframe>
+            </hlm-accordion-content>
+          </hlm-accordion-item>
           <hlm-accordion-item>
             <hlm-accordion-trigger>{{
               'legal.textVersion' | translate: i18n.locale()
