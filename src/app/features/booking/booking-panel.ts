@@ -531,7 +531,7 @@ export class BookingPanel {
     });
   }
 
-  /** On phones the floating WhatsApp button would sit on top of the panel's buttons, so it steps aside while the panel is on screen. */
+  /** The floating WhatsApp button would sit on top of the panel's buttons, so it steps aside while it would cover them. */
   private hideWhatsappWhileVisible(): void {
     const floating = inject(FloatingUi);
     const destroyRef = inject(DestroyRef);
@@ -552,14 +552,30 @@ export class BookingPanel {
       // The host, not its <section>: hydration can swap the inner nodes, and the bar no longer lives inside it.
       const panel = this.host.nativeElement;
       const phone = window.matchMedia('(max-width: 767px)');
+      // Phones: the button steps aside while any of the panel shows. Wider screens: only while the panel
+      // reaches the bottom strip where the button floats (it would cover "Add to cart").
+      let inView = false;
+      let inButtonZone = false;
+      const update = (): void => floating.whatsappHidden.set(phone.matches ? inView : inButtonZone);
       const observer = new IntersectionObserver(([entry]) => {
-        const visible = !!entry?.isIntersecting;
-        this.panelInView.set(visible);
-        floating.whatsappHidden.set(visible && phone.matches);
+        inView = !!entry?.isIntersecting;
+        this.panelInView.set(inView);
+        update();
       });
+      const zone = new IntersectionObserver(
+        ([entry]) => {
+          inButtonZone = !!entry?.isIntersecting;
+          update();
+        },
+        { rootMargin: '-85% 0px 0px 0px' },
+      );
       observer.observe(panel);
+      zone.observe(panel);
+      phone.addEventListener('change', update);
       destroyRef.onDestroy(() => {
         observer.disconnect();
+        zone.disconnect();
+        phone.removeEventListener('change', update);
         floating.whatsappHidden.set(false);
       });
     });
