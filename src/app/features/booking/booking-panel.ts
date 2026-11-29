@@ -294,28 +294,30 @@ const DEPARTURE_CARDS = 4;
           </p>
         }
 
-        <app-turnstile (tokenChange)="captcha.set($event)" />
-        <button
-          hlmBtn
-          type="button"
-          class="w-full"
-          id="booking-continue"
-          [disabled]="!quote() || holding() || (captchaRequired() && !captcha())"
-          (click)="reserve()"
-        >
-          {{ (holding() ? 'booking.holding' : 'tour.book') | translate: i18n.locale() }}
-        </button>
-        <button
-          hlmBtn
-          type="button"
-          variant="outline"
-          class="w-full"
-          id="booking-add"
-          [disabled]="!quote()"
-          (click)="addToCart()"
-        >
-          {{ 'cart.add' | translate: i18n.locale() }}
-        </button>
+        <div class="flex flex-col gap-3">
+          <app-turnstile (tokenChange)="captcha.set($event)" />
+          <button
+            hlmBtn
+            type="button"
+            class="w-full"
+            id="booking-continue"
+            [disabled]="!quote() || holding() || (captchaRequired() && !captcha())"
+            (click)="reserve()"
+          >
+            {{ (holding() ? 'booking.holding' : 'tour.book') | translate: i18n.locale() }}
+          </button>
+          <button
+            hlmBtn
+            type="button"
+            variant="outline"
+            class="w-full"
+            id="booking-add"
+            [disabled]="!quote()"
+            (click)="addToCart()"
+          >
+            {{ 'cart.add' | translate: i18n.locale() }}
+          </button>
+        </div>
         @if (added()) {
           <div class="border-border flex flex-col gap-3 rounded-3xl border p-4" role="status" id="booking-added">
             <div class="flex items-center gap-3">

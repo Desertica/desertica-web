@@ -65,13 +65,13 @@
             <span class="sr-only">{{ 'a11y.newTab' | translate: i18n.locale() }}</span>
           </a>
         }
-        <app-tour-assurances [custom]="data.page.assurances" />
         @if (data.page.itineraryFile; as file) {
-          <a hlmBtn class="w-full" [href]="file" download>
-            <ng-icon name="lucideDownload" />
+          <a hlmBtn variant="outline" class="w-full" [href]="file" download>
+            <ng-icon name="lucideDownload" aria-hidden="true" />
             {{ 'tour.downloadItinerary' | translate: i18n.locale() }}
           </a>
         }
+        <app-tour-assurances [custom]="data.page.assurances" />
       </div>
 
       @if (data.page.itinerary.length) {
