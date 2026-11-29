@@ -20,12 +20,12 @@ import { TranslatePipe } from '../i18n/translate-pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, TranslatePipe, HlmButton, HlmSwitchImports],
   host: {
-    class: 'fixed inset-x-0 bottom-0 z-[60] flex justify-center p-3 sm:justify-start sm:p-6',
+    class: 'pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex justify-center p-3 sm:justify-start sm:p-6',
   },
   template: `
     @if (consent.bannerOpen() && intro.status() === 'done') {
       <section
-        class="bg-card text-card-foreground border-border w-full max-w-xl rounded-3xl border p-5 shadow-xl"
+        class="bg-card text-card-foreground border-border pointer-events-auto max-h-[33svh] w-full max-w-xl overflow-y-auto rounded-3xl border p-4 shadow-xl sm:max-h-none sm:p-5"
         role="region"
         aria-labelledby="cookie-banner-title"
         aria-describedby="cookie-banner-text"
@@ -33,7 +33,7 @@ import { TranslatePipe } from '../i18n/translate-pipe';
         <h2 id="cookie-banner-title" class="text-base font-semibold">
           {{ 'cookies.title' | translate: i18n.locale() }}
         </h2>
-        <p id="cookie-banner-text" class="text-muted-foreground mt-2 text-sm">
+        <p id="cookie-banner-text" class="text-muted-foreground mt-1 text-xs sm:mt-2 sm:text-sm">
           {{ 'cookies.text' | translate: i18n.locale() }}
           <a routerLink="/privacy" class="text-foreground underline underline-offset-2">{{
             'cookies.policy' | translate: i18n.locale()
@@ -86,7 +86,7 @@ import { TranslatePipe } from '../i18n/translate-pipe';
           </ul>
         }
 
-        <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <div class="mt-3 flex flex-wrap gap-2 sm:mt-5 [&>button]:flex-1 sm:[&>button]:flex-none">
           <button hlmBtn type="button" (click)="consent.acceptAll()">
             {{ 'cookies.acceptAll' | translate: i18n.locale() }}
           </button>
