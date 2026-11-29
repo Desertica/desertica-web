@@ -82,16 +82,17 @@ const DEPARTURE_CARDS = 4;
   ],
   // Here, not in app.config: the Spartan calendar would otherwise join the initial bundle.
   providers: [provideIcons({ lucideCheck, lucideChevronDown, lucideChevronUp }), provideCalendarI18n()],
-  host: { class: 'block w-full' },
+  // Sticky only while the whole panel fits under the header; a taller panel scrolls with the page, never inside itself.
+  host: { class: 'block w-full', '[class.md:sticky]': 'fitsScreen()' },
   template: `
-    <section hlmCard size="sm" class="@container">
+    <section hlmCard class="@container">
       <div hlmCardHeader>
-        <p id="booking-from" class="font-heading text-xl tracking-wide uppercase">
+        <p id="booking-from" class="font-heading text-2xl tracking-wide uppercase">
           {{ 'gallery.from' | translate: i18n.locale() }} {{ fromLabel() }}
         </p>
       </div>
-      <div hlmCardContent class="flex flex-col gap-3">
-        <div hlmField class="gap-2">
+      <div hlmCardContent class="flex flex-col gap-6">
+        <div hlmField>
           <span hlmFieldLabel id="booking-date-label">{{ 'booking.dateTime' | translate: i18n.locale() }}</span>
           @if (loading()) {
             <hlm-skeleton class="h-32 w-full" />
@@ -133,7 +134,7 @@ const DEPARTURE_CARDS = 4;
               </hlm-radio-group>
             }
             <hlm-popover align="start" sideOffset="5">
-              <button hlmBtn type="button" id="booking-date" hlmPopoverTrigger variant="outline" size="sm" class="max-w-full self-start">
+              <button hlmBtn type="button" id="booking-date" hlmPopoverTrigger variant="outline" class="max-w-full self-start">
                 <span class="truncate">{{ moreDatesLabel() }}</span>
                 @if (departure(); as chosen) {
                   @if (!onCard() && fewSeats(chosen)) {
@@ -182,9 +183,9 @@ const DEPARTURE_CARDS = 4;
           </div>
         }
 
-        <div class="flex flex-wrap gap-x-3 gap-y-3">
+        <div class="flex flex-wrap gap-x-3 gap-y-6">
           @if (languages().length) {
-            <div hlmField class="w-auto gap-2">
+            <div hlmField class="w-auto">
               <span hlmFieldLabel id="booking-language-label">{{
                 'tour.language' | translate: i18n.locale()
               }}</span>
@@ -205,7 +206,7 @@ const DEPARTURE_CARDS = 4;
             </div>
           }
           @if (showFormat()) {
-            <div hlmField class="w-auto gap-2">
+            <div hlmField class="w-auto">
               <span hlmFieldLabel id="booking-format-label">{{
                 'tour.format' | translate: i18n.locale()
               }}</span>
@@ -229,9 +230,9 @@ const DEPARTURE_CARDS = 4;
         </div>
 
         <div hlmField>
-          <span id="booking-people-label" class="sr-only">{{ 'tour.people' | translate: i18n.locale() }}</span>
-          <div class="grid grid-cols-2 gap-3" role="group" aria-labelledby="booking-people-label">
-            <div class="flex flex-col gap-1">
+          <span hlmFieldLabel id="booking-people-label">{{ 'tour.people' | translate: i18n.locale() }}</span>
+          <div class="flex flex-col gap-2" role="group" aria-labelledby="booking-people-label">
+            <div class="flex items-center justify-between gap-3">
               <span class="text-sm" id="booking-adults-label">{{ 'tour.adultsAge' | translate: i18n.locale() }}</span>
               <div class="flex items-center gap-2">
                 <button type="button" hlmBtn size="icon-sm" variant="outline" [disabled]="adults() <= rules.adultsMin" (click)="bump('adults', -1)" [attr.aria-label]="('booking.fewer' | translate: i18n.locale()) + ': ' + ('tour.adultsAge' | translate: i18n.locale())">−</button>
@@ -239,7 +240,7 @@ const DEPARTURE_CARDS = 4;
                 <button type="button" hlmBtn size="icon-sm" variant="outline" [disabled]="!canAdd()" (click)="bump('adults', 1)" [attr.aria-label]="('booking.more' | translate: i18n.locale()) + ': ' + ('tour.adultsAge' | translate: i18n.locale())">+</button>
               </div>
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-3">
               <span class="text-sm" id="booking-children-label">{{ 'tour.childrenAge' | translate: i18n.locale() }}</span>
               <div class="flex items-center gap-2">
                 <button type="button" hlmBtn size="icon-sm" variant="outline" [disabled]="children() <= rules.childrenMin" (click)="bump('children', -1)" [attr.aria-label]="('booking.fewer' | translate: i18n.locale()) + ': ' + ('tour.childrenAge' | translate: i18n.locale())">−</button>
@@ -251,9 +252,9 @@ const DEPARTURE_CARDS = 4;
         </div>
 
         @if (quote(); as current) {
-          <div class="flex flex-col gap-2" id="booking-quote">
+          <div class="flex flex-col gap-3" id="booking-quote">
             <hlm-radio-group
-              class="w-full gap-2"
+              class="w-full gap-3"
               name="booking-payment"
               [value]="chosenKind()"
               (valueChange)="onPaymentKind($event)"
@@ -261,20 +262,18 @@ const DEPARTURE_CARDS = 4;
             >
               <label hlmLabel [class]="payOptionClass" for="booking-pay-full">
                 <hlm-radio value="FULL" inputId="booking-pay-full" aria-describedby="booking-tax-note"><hlm-radio-indicator indicator /></hlm-radio>
-                <span class="flex min-w-0 flex-1 items-baseline justify-between gap-2">
-                  <span class="text-sm font-medium">{{ 'tour.payFull' | translate: i18n.locale() }}</span>
-                  <span id="booking-total" class="font-medium whitespace-nowrap tabular-nums">{{ short(current.totalCents, current.currency) }}<span class="text-muted-foreground" aria-hidden="true">*</span></span>
+                <span class="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
+                  <span class="text-sm font-medium tracking-wide uppercase">{{ 'tour.payFull' | translate: i18n.locale() }}</span>
+                  <span id="booking-total">{{ short(current.totalCents, current.currency) }}<span class="text-muted-foreground" aria-hidden="true">*</span></span>
                 </span>
               </label>
               @if (current.depositCents > 0) {
                 <label hlmLabel [class]="payOptionClass" for="booking-pay-deposit">
                   <hlm-radio value="DEPOSIT" inputId="booking-pay-deposit" aria-describedby="booking-tax-note booking-deposit-rest"><hlm-radio-indicator indicator /></hlm-radio>
-                  <span class="flex min-w-0 flex-1 flex-col">
-                    <span class="flex items-baseline justify-between gap-2">
-                      <span class="text-sm font-medium">{{ deposit('booking.depositTitle', current) }}</span>
-                      <span id="booking-deposit" class="font-medium whitespace-nowrap tabular-nums">{{ short(current.depositCents, current.currency) }}<span class="text-muted-foreground" aria-hidden="true">*</span></span>
-                    </span>
-                    <span class="text-muted-foreground text-xs font-normal" id="booking-deposit-rest">{{ deposit('booking.depositRest', current) }}</span>
+                  <span class="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
+                    <span class="text-sm font-medium tracking-wide uppercase">{{ deposit('booking.depositTitle', current) }}</span>
+                    <span id="booking-deposit">{{ short(current.depositCents, current.currency) }}<span class="text-muted-foreground" aria-hidden="true">*</span></span>
+                    <span class="text-muted-foreground text-xs" id="booking-deposit-rest">{{ deposit('booking.depositRest', current) }}</span>
                   </span>
                 </label>
               }
@@ -282,7 +281,7 @@ const DEPARTURE_CARDS = 4;
             <p class="text-muted-foreground text-xs" id="booking-tax-note"><span aria-hidden="true">(*) </span>{{ 'booking.taxIncluded' | translate: i18n.locale() }}</p>
           </div>
         } @else if (quoting()) {
-          <hlm-skeleton class="h-32 w-full" />
+          <hlm-skeleton class="h-24 w-full" />
         } @else if (quoteFailed()) {
           <p class="text-destructive text-sm" role="alert">
             {{ 'booking.quoteError' | translate: i18n.locale() }}
@@ -295,33 +294,28 @@ const DEPARTURE_CARDS = 4;
           </p>
         }
 
-        <!-- shortcut: the rare visible captcha challenge sits flush on "Book"; give it a margin if owners ask. -->
-        <div class="flex flex-col">
-          <app-turnstile (tokenChange)="captcha.set($event)" />
-          <div class="flex flex-col gap-2">
-          <button
-            hlmBtn
-            type="button"
-            class="w-full"
-            id="booking-continue"
-            [disabled]="!quote() || holding() || (captchaRequired() && !captcha())"
-            (click)="reserve()"
-          >
-            {{ (holding() ? 'booking.holding' : 'tour.book') | translate: i18n.locale() }}
-          </button>
-          <button
-            hlmBtn
-            type="button"
-            variant="outline"
-            class="w-full"
-            id="booking-add"
-            [disabled]="!quote()"
-            (click)="addToCart()"
-          >
-            {{ 'cart.add' | translate: i18n.locale() }}
-          </button>
-          </div>
-        </div>
+        <app-turnstile (tokenChange)="captcha.set($event)" />
+        <button
+          hlmBtn
+          type="button"
+          class="w-full"
+          id="booking-continue"
+          [disabled]="!quote() || holding() || (captchaRequired() && !captcha())"
+          (click)="reserve()"
+        >
+          {{ (holding() ? 'booking.holding' : 'tour.book') | translate: i18n.locale() }}
+        </button>
+        <button
+          hlmBtn
+          type="button"
+          variant="outline"
+          class="w-full"
+          id="booking-add"
+          [disabled]="!quote()"
+          (click)="addToCart()"
+        >
+          {{ 'cart.add' | translate: i18n.locale() }}
+        </button>
         @if (added()) {
           <div class="border-border flex flex-col gap-3 rounded-3xl border p-4" role="status" id="booking-added">
             <div class="flex items-center gap-3">
@@ -442,7 +436,7 @@ export class BookingPanel {
   protected readonly holding = signal(false);
   /** Amount cards, as in the checkout: the picked one gets the primary border. */
   protected readonly payOptionClass =
-    'border-transparent bg-input/50 hover:bg-input/80 flex w-full cursor-pointer items-center gap-2.5 rounded-3xl border px-3.5 py-2 [&:has([data-checked=true])]:border-primary';
+    'border-transparent bg-input/50 hover:bg-input/80 flex w-full cursor-pointer items-center gap-3 rounded-3xl border px-4 py-3.5 [&:has([data-checked=true])]:border-primary';
   /** Full payment unless the visitor picks the deposit; a quote without a deposit is always full. The checkout starts from this choice. */
   protected readonly paymentKind = signal<'FULL' | 'DEPOSIT'>('FULL');
   protected readonly chosenKind = computed(() => ((this.quote()?.depositCents ?? 0) > 0 ? this.paymentKind() : 'FULL'));
@@ -495,10 +489,11 @@ export class BookingPanel {
   );
   /** A departure card: the whole card is the radio; the picked one gets the primary border and a check. */
   protected readonly cardClass =
-    'border-border hover:bg-muted flex cursor-pointer flex-col items-start gap-0 rounded-3xl border px-3.5 py-2 [&:has([data-checked=true])]:border-primary [&:has([data-checked=true])]:bg-primary/10 [&:has(:focus-visible)]:ring-3 [&:has(:focus-visible)]:ring-ring/30';
+    'border-border hover:bg-muted flex cursor-pointer flex-col items-start gap-0.5 rounded-3xl border px-4 py-3 [&:has([data-checked=true])]:border-primary [&:has([data-checked=true])]:bg-primary/10 [&:has(:focus-visible)]:ring-3 [&:has(:focus-visible)]:ring-ring/30';
   /** The mobile bar waits for the browser (it lives in <body>) and hides while the panel itself is on screen. */
   protected readonly barReady = signal(false);
   protected readonly panelInView = signal(false);
+  protected readonly fitsScreen = signal(true);
   private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly smooth = inject(SmoothScroll);
@@ -549,11 +544,13 @@ export class BookingPanel {
         bar.remove();
         floating.bottomBar.set(false);
       });
+      this.watchFit(destroyRef);
       if (typeof IntersectionObserver === 'undefined') {
         return;
       }
 
-      const panel = this.host.nativeElement.querySelector('section') ?? this.host.nativeElement;
+      // The host, not its <section>: hydration can swap the inner nodes, and the bar no longer lives inside it.
+      const panel = this.host.nativeElement;
       const phone = window.matchMedia('(max-width: 767px)');
       const observer = new IntersectionObserver(([entry]) => {
         const visible = !!entry?.isIntersecting;
@@ -565,6 +562,25 @@ export class BookingPanel {
         observer.disconnect();
         floating.whatsappHidden.set(false);
       });
+    });
+  }
+
+  /** The panel sticks below the header (`top` set by the page) only if it fits the window from there. */
+  private watchFit(destroyRef: DestroyRef): void {
+    const host = this.host.nativeElement;
+    const check = (): void => {
+      const root = getComputedStyle(document.documentElement);
+      const rem = parseFloat(root.fontSize) || 16;
+      const header = parseFloat(root.getPropertyValue('--header-h')) * rem || 0;
+      this.fitsScreen.set(host.offsetHeight + header + 3 * rem <= window.innerHeight);
+    };
+    check();
+    window.addEventListener('resize', check);
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    resize?.observe(host);
+    destroyRef.onDestroy(() => {
+      window.removeEventListener('resize', check);
+      resize?.disconnect();
     });
   }
 

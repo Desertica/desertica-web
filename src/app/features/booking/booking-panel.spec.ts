@@ -305,6 +305,17 @@ describe('BookingPanel', () => {
     expect(floating.bottomBar()).toBe(false);
   });
 
+  it('sticks only while the whole panel fits the window, and never scrolls inside itself', async () => {
+    const { fixture } = await mount();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.classList.contains('md:sticky')).toBe(true);
+
+    Object.defineProperty(host, 'offsetHeight', { configurable: true, value: window.innerHeight + 1 });
+    window.dispatchEvent(new Event('resize'));
+    await settle(fixture);
+    expect(host.classList.contains('md:sticky')).toBe(false);
+  });
+
   it('says so when nothing is available and when the API is down', async () => {
     const empty = await mount({
       'GET /public/tours/*/availability': () => ({ body: { data: [] } }),
