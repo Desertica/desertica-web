@@ -237,11 +237,17 @@
   opacity: 0.055;
 }
 
+/* Con el overlay a pantalla completa el fondo verde sobra: al desvanecerse teñía la página. */
 html[data-intro='pending'],
-html[data-intro='playing'],
+html[data-intro='playing']:not(:has(app-intro-overlay)),
 html[data-intro='pending'] body,
-html[data-intro='playing'] body {
+html[data-intro='playing']:not(:has(app-intro-overlay)) body {
   background: var(--primary);
+}
+
+/* Opaco mientras dura la intro: translúcido dejaba ver el verde y saltaba al terminar. */
+html[data-intro='playing'] app-site-header header {
+  background: var(--background);
 }
 
 html[data-intro='pending'] app-landing [data-hero],
