@@ -164,7 +164,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
           <app-checkout-summary class="pt-4" [selection]="selection" [kind]="kind()" />
         </details>
 
-        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-10">
+        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-10">
           <div class="flex min-w-0 flex-col gap-6">
             <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
             @if (!booked()) {
