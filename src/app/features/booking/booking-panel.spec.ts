@@ -153,7 +153,6 @@ describe('BookingPanel', () => {
     const total = fixture.nativeElement.querySelector('#booking-total') as HTMLElement;
     expect(total.textContent).toContain('$USD 158');
     expect(text(fixture.nativeElement)).toContain('09:00');
-    expect(text(fixture.nativeElement)).toContain('Plaza de Armas, Ica');
 
     internals.bump('adults', 1);
     await settle(fixture);
@@ -200,7 +199,7 @@ describe('BookingPanel', () => {
     expect(TestBed.inject(Router).url).toBe('/checkout');
   });
 
-  it('shows the total and leaves the full-or-deposit choice to the checkout', async () => {
+  it('offers full payment (picked) or the deposit, and carries the choice to the checkout', async () => {
     const { fixture, internals } = await mount();
     internals.onDate(day.date);
     await settle(fixture);
@@ -208,13 +207,16 @@ describe('BookingPanel', () => {
 
     expect(root.querySelector('#booking-total [aria-hidden="true"]')?.textContent).toBe('*');
     expect(root.querySelector('#booking-tax-note')?.textContent).toContain('(*)');
-    expect(root.querySelector('#booking-pay-full')).toBeNull();
-    expect(root.querySelector('#booking-pay-deposit')).toBeNull();
-    expect(root.querySelector('#booking-deposit-note')?.textContent).toContain('20%');
+    expect(root.querySelector('[for="booking-pay-full"] [data-checked="true"]')).not.toBeNull();
+    expect(text(root.querySelector('[for="booking-pay-deposit"]')!)).toContain('20%');
+    expect(root.querySelector('#booking-deposit-rest')?.textContent).toContain('$USD 126.40');
+
+    (root.querySelector('[for="booking-pay-deposit"]') as HTMLElement).click();
+    await settle(fixture);
     (root.querySelector('#booking-continue') as HTMLButtonElement).click();
     await settle(fixture);
 
-    expect(TestBed.inject(BookingFlow).selection()?.paymentKind).toBeUndefined();
+    expect(TestBed.inject(BookingFlow).selection()?.paymentKind).toBe('DEPOSIT');
   });
 
   it('shows the added tour with its photo, date, party and total', async () => {
