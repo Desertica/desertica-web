@@ -8,8 +8,8 @@
       [title]="data.tour.titleKey | translate: i18n.locale()"
     />
 
-    <div class="mt-8 grid gap-8 md:grid-cols-3 md:items-start md:gap-x-3">
-      <div class="flex flex-col gap-4 md:col-span-2">
+    <div class="mt-8 grid gap-8 lg:grid-cols-5 lg:items-start lg:gap-x-3 xl:grid-cols-3">
+      <div class="flex flex-col gap-4 lg:col-span-3 xl:col-span-2">
         <p class="text-muted-foreground max-w-2xl text-base sm:text-lg">
           {{ data.page.leadKey | translate: i18n.locale() }}
         </p>
@@ -38,15 +38,15 @@
         }
       </div>
 
-      <div class="flex flex-col gap-4 md:col-start-3 md:row-start-1 md:row-span-2">
+      <div class="flex flex-col gap-4 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 xl:col-span-1 xl:col-start-3">
         @if (bookingEngine) {
           <app-booking-panel
-            class="md:top-[calc(var(--header-h)+1.5rem)] md:rounded-3xl"
+            class="lg:top-[calc(var(--header-h)+1.5rem)] lg:rounded-3xl"
             [tour]="data.tour"
           />
         } @else {
           <app-tour-book
-            class="md:sticky md:top-[calc(var(--header-h)+1.5rem)] md:max-h-[calc(100dvh-var(--header-h)-3rem)] md:overflow-y-auto md:overscroll-contain md:rounded-3xl"
+            class="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:max-h-[calc(100dvh-var(--header-h)-3rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-3xl"
             [tour]="data.tour"
           />
         }
@@ -75,7 +75,7 @@
       </div>
 
       @if (data.page.itinerary.length) {
-        <app-tour-timeline class="md:col-span-2" [stops]="data.page.itinerary" />
+        <app-tour-timeline class="lg:col-span-3 xl:col-span-2" [stops]="data.page.itinerary" />
       }
     </div>
   </div>

@@ -83,7 +83,7 @@ const DEPARTURE_CARDS = 4;
   // Here, not in app.config: the Spartan calendar would otherwise join the initial bundle.
   providers: [provideIcons({ lucideCheck, lucideChevronDown, lucideChevronUp }), provideCalendarI18n()],
   // Sticky only while the whole panel fits under the header; a taller panel scrolls with the page, never inside itself.
-  host: { class: 'block w-full', '[class.md:sticky]': 'fitsScreen()' },
+  host: { class: 'block w-full', '[class.lg:sticky]': 'fitsScreen()' },
   template: `
     <section hlmCard class="@container">
       <div hlmCardHeader>
@@ -340,8 +340,8 @@ const DEPARTURE_CARDS = 4;
       </div>
     </section>
 
-    <!-- Phones: moved to <body> once in the browser (the smooth scroller's transform breaks "fixed"); shown while the panel is off screen. -->
-    <div #bar class="md:hidden">
+    <!-- Phones and tablets: moved to <body> once in the browser (the smooth scroller's transform breaks "fixed"); shown while the panel is off screen. -->
+    <div #bar class="lg:hidden">
       @if (barReady() && !panelInView() && hasAvailability()) {
         <div
           id="booking-bar"
@@ -553,8 +553,8 @@ export class BookingPanel {
 
       // The host, not its <section>: hydration can swap the inner nodes, and the bar no longer lives inside it.
       const panel = this.host.nativeElement;
-      const phone = window.matchMedia('(max-width: 767px)');
-      // Phones: the button steps aside while any of the panel shows. Wider screens: only while the panel
+      const phone = window.matchMedia('(max-width: 1023px)');
+      // Phones and tablets: the button steps aside while any of the panel shows. Desktop: only while the panel
       // reaches the bottom strip where the button floats (it would cover "Add to cart").
       let inView = false;
       let inButtonZone = false;
