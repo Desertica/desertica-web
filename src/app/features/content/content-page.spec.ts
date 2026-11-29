@@ -15,7 +15,7 @@ const DOC = {
   cmsSlug: 'terms',
   tourRefId: null,
   title: 'Terms published in the backoffice',
-  text: 'The text the customer accepts.',
+  text: 'The text the customer accepts.\n\n## Who we are\nUs.\n\n## Prices\nSoles.',
   publishedAt: '2026-11-10T15:00:00.000Z',
   contentHash: 'h',
 };
@@ -44,18 +44,27 @@ describe('ContentPage legal documents', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Terms published in the backoffice');
     expect(el.textContent).toContain('The text the customer accepts.');
     expect(el.querySelector('#legal-version')?.textContent).toContain('3');
+    const toc = [...el.querySelectorAll('.legal-toc .hidden a')].map((a) => a.getAttribute('href'));
+    expect(toc.map((href) => href?.split('#')[1])).toEqual(['sec-1', 'sec-2']);
+    expect(el.querySelector('#sec-2')?.textContent).toBe('2. Prices');
     expect(
       TestBed.inject(TransferState).get(makeStateKey<typeof DOC>('legal:TERMS:en'), null)?.id,
     ).toBe(DOC.id);
   });
 
-  it('keeps the CMS page when no version is published', async () => {
+  it('shows the coming-soon paper and logs it when no version is published', async () => {
     mock = mockApi({});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     setup('server');
     const fixture = TestBed.createComponent(ContentPage);
     await settle(fixture);
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('#legal-version')).toBeNull();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#legal-version')).toBeNull();
+    expect(el.querySelector('#legal-paper h1')?.textContent).toBeTruthy();
+    expect(el.querySelector('#legal-soon')?.textContent).toContain('available soon');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[legal] TERMS'));
+    warn.mockRestore();
   });
 
   it('reads the server copy in the browser instead of calling the API', async () => {

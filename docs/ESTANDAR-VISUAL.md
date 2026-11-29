@@ -280,6 +280,18 @@ Antes, en oscuro: `primary` 3,35:1 y `tierra` 3,58:1 (texto claro sobre color me
 
 Un patrón nuevo se construye con `libs/ui` y, si se repite, se convierte en componente en `core/layout`.
 
+## 14. Documentos legales
+
+Términos, privacidad, código de conducta ESNNA, cancelación y cookies (`/terms`, `/privacy`, `/conduct`, `/cancellation`, `/cookies`) se ven todos igual: un documento formal sobre el fondo de la web (`features/content/legal-document.ts`, lo usa `content-page.ts`). El texto es siempre la versión publicada en el backoffice (`/public/legal-documents/{kind}`), nunca la página del CMS.
+
+- **Papel**: `article.legal-paper` centrado, `bg-card text-card-foreground border-border border shadow-sm`, `max-w-2xl` (unos 70 caracteres por línea), `px-6 py-10 sm:px-14 sm:py-16`. Esquinas rectas: es una hoja, no un panel (excepción a §4).
+- **Cabecera** centrada: título `font-document text-3xl`, "Versión N · vigente desde [fecha]" y, si `/public/company` da RUC, "razón social · RUC", ambas en `text-sm text-muted-foreground`.
+- **Índice** generado de los `##` (`legal-outline.ts`), con enlaces `routerLink` + `fragment` a cada sección. Las secciones que el backoffice no numeró reciben "N.". En pantallas grandes se ve abierto; bajo `sm` va en un `hlm-accordion` plegado.
+- **Tipografía**: solo el documento usa `font-document` (Latin Modern Roman, alojada en `public/fonts` con su licencia GUST, `LATIN-MODERN-GUST-LICENSE.txt`; nada de CDNs). Texto justificado desde `sm` (en 375 px queda alineado a la izquierda: justificado deja huecos) con `hyphens: auto` y el `lang` del documento en el papel, interlineado 1,6, títulos de sección `text-xl` en negrita alineados a la izquierda, tablas con filetes estilo booktabs (2 px arriba y abajo, 1 px bajo la cabecera, sin rejilla) en `currentColor`. Estilos en `legal-document.css`.
+- **Acciones**: "Descargar PDF" e "Imprimir" (`hlmBtn variant="ghost" size="sm"`) arriba a la derecha; las dos abren la impresión del navegador (guardar como PDF). La hoja de impresión deja solo el papel: sin cabecera, pie, WhatsApp, aviso de cookies ni botones, índice abierto, A4 con márgenes de 2,5/2,2 cm, letra de 11 pt y tinta negra. El negro de impresión es la única excepción a §1 en esta página.
+- **Modo oscuro**: el papel se oscurece con los tokens (`card` / `card-foreground`, `muted-foreground` sobre `card` 8,79:1). Se eligió oscurecer y no dejar una hoja blanca porque un rectángulo blanco grande en una página oscura deslumbra, y con tokens el contraste AA sale solo; la impresión siempre es negro sobre blanco.
+- **Sin documento** (no publicado en ese idioma o el API falla): el mismo papel con el título, "Este documento estará disponible pronto.", "Si lo necesitas, escríbenos a [correo]." y el botón `outline` de WhatsApp (los que sean `XXXX` no salen). Nunca una página vacía. El servidor lo registra: `console.warn` si el API responde 404 o no hay `API_URL`, `console.error` si falla.
+
 ## Lista de verificación
 
 Pásala antes de subir (commit y push) cualquier cambio visible.
@@ -295,4 +307,5 @@ Pásala antes de subir (commit y push) cualquier cambio visible.
 - [ ] Todo texto en `es.json` y `en.json`, frases completas, plurales bien, sin relleno (§10).
 - [ ] Mirado a 375 px y a 1280 px, en claro y en oscuro, en `/es` y en `/en` (§11-§12).
 - [ ] Nada se desborda a 375 px y lo flotante no tapa acciones (§12).
+- [ ] Documentos legales: papel, índice, Latin Modern, vista de impresión y aviso "disponible pronto" (§14).
 - [ ] Si se añadió un patrón o una excepción, está en este documento.

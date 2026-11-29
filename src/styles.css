@@ -39,6 +39,39 @@
   font-display: swap;
 }
 
+/* Legal documents only (`features/content/legal-document.ts`); GUST Font License, see public/fonts. */
+@font-face {
+  font-family: 'Latin Modern Roman';
+  src: url('/fonts/latin-modern-roman-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Latin Modern Roman';
+  src: url('/fonts/latin-modern-roman-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Latin Modern Roman';
+  src: url('/fonts/latin-modern-roman-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Latin Modern Roman';
+  src: url('/fonts/latin-modern-roman-bolditalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 @theme {
   --font-sans:
     'Radio Canada', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
@@ -48,6 +81,7 @@
     'Radio Canada', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
     'Noto Color Emoji';
+  --font-document: 'Latin Modern Roman', 'Computer Modern Serif', 'Times New Roman', Georgia, serif;
 }
 
 @theme inline {

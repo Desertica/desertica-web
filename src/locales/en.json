@@ -72,6 +72,7 @@
     "USD": "US dollars (USD)",
     "PEN": "Peruvian soles (PEN)"
   },
+  "legal": { "contents": "Contents", "downloadPdf": "Download PDF", "print": "Print", "soon": "This document will be available soon.", "askEmail": "If you need it, write to us at {email}.", "whatsapp": "Message us on WhatsApp" },
   "pages": {
     "landingLead": "Landing (SSG). Experiences and reservations come next.",
     "mappedRoutes": "Mapped routes",
@@ -88,7 +89,7 @@
     "nazcaLead": "Nazca lines and desert flights.",
     "huacachinaLead": "Dunes, oasis, and nights by the lagoon.",
     "paracasLead": "Ballestas, cliffs, and Paracas sand.",
-    "legalVersion": "Version {version}, in force since {date}.",
+    "legalVersion": "Version {version} · in force since {date}",
     "termsLead": "Terms of the reservation.",
     "privacyLead": "How we handle personal data.",
     "complaintsLead": "Complaints book.",

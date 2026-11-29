@@ -72,6 +72,7 @@
     "USD": "Dólares (USD)",
     "PEN": "Soles (PEN)"
   },
+  "legal": { "contents": "Índice", "downloadPdf": "Descargar PDF", "print": "Imprimir", "soon": "Este documento estará disponible pronto.", "askEmail": "Si lo necesitas, escríbenos a {email}.", "whatsapp": "Escríbenos por WhatsApp" },
   "pages": {
     "landingLead": "Landing (SSG). Experiencias y reservas vienen después.",
     "mappedRoutes": "Rutas mapeadas",
@@ -88,7 +89,7 @@
     "nazcaLead": "Líneas de Nazca y vuelos sobre el desierto.",
     "huacachinaLead": "Dunas, oasis y noches junto a la laguna.",
     "paracasLead": "Ballestas, acantilados y arena de Paracas.",
-    "legalVersion": "Versión {version}, vigente desde el {date}.",
+    "legalVersion": "Versión {version} · vigente desde el {date}",
     "termsLead": "Términos de la reserva.",
     "privacyLead": "Tratamiento de datos personales.",
     "complaintsLead": "Libro de reclamaciones.",
