@@ -1,3 +1,6 @@
+import { CatalogService } from '../../core/catalog/catalog';
+import { RecentTours } from '../../core/catalog/recent-tours';
+import { tourPath } from '../../core/catalog/tours';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideSpartanHlm } from '@spartan-ng/helm/utils';
@@ -64,12 +67,21 @@ describe('Cart page', () => {
     expect(el.querySelector('#cart-empty')).not.toBeNull();
   });
 
-  it('offers a way on from the empty cart: browse tours, plan the trip and three featured tours', async () => {
+  it('offers a way on from the empty cart: browse tours and four featured tours', async () => {
     const { el } = await mount([]);
-    const links = [...el.querySelectorAll('#cart-empty a')].map((a) => a.getAttribute('href'));
-    expect(links).toContain('/tours');
-    expect(links.length).toBe(2);
-    expect(el.querySelectorAll('#cart-suggestions app-tour-card').length).toBe(3);
+    expect([...el.querySelectorAll('#cart-empty a')].map((a) => a.getAttribute('href'))).toEqual(['/tours']);
+    expect(el.querySelectorAll('#cart-suggestions app-tour-card').length).toBe(4);
+  });
+
+  it('suggests the tours already viewed before the featured ones', async () => {
+    const [first, second] = TestBed.inject(CatalogService).tours();
+    TestBed.inject(RecentTours).add(second!.id);
+    TestBed.inject(RecentTours).add(first!.id);
+    const { el } = await mount([]);
+    const links = [...el.querySelectorAll('#cart-suggestions a')].map((a) => a.getAttribute('href'));
+    expect(links.slice(0, 2)).toEqual([tourPath(first!.id), tourPath(second!.id)]);
+    expect(new Set(links).size).toBe(4);
+    localStorage.clear();
   });
 
   it('holds the seats and goes to checkout when the price has not changed, keeping the item in the cart', async () => {

@@ -9,6 +9,7 @@ import { CancellationNote } from './cancellation-note';
 import { BookingApi } from '../../core/api/booking-api';
 import { BookingFlow, holdErrorKey, type BookingSelection } from '../../core/booking/booking-flow';
 import { CartService } from '../../core/booking/cart';
+import { RecentTours } from '../../core/catalog/recent-tours';
 import { formatMoney, limaDateLong, limaTime } from '../../core/booking/format';
 import { CatalogService } from '../../core/catalog/catalog';
 import { tourPath } from '../../core/catalog/tours';
@@ -28,34 +29,47 @@ import { usePageMeta } from '../../core/seo/page-meta';
   imports: [CancellationNote, NgIcon, NgOptimizedImage, RouterLink, TranslatePipe, HlmButton, HlmCardImports, TourCard, Turnstile],
   providers: [provideIcons({ lucideMap })],
   template: `
-    <section class="mx-auto flex flex-col gap-6 px-4 py-12 sm:px-6" [class.max-w-3xl]="!showEmpty()" [class.max-w-6xl]="showEmpty()">
+    <section class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:px-6">
       <h1 class="font-heading text-3xl">{{ 'cart.title' | translate: i18n.locale() }}</h1>
 
       @if (!cart.ready()) {
         <!-- the saved cart is read after hydration; nothing is shown until then -->
       } @else if (showEmpty()) {
-        <div id="cart-empty" class="bg-muted/40 flex flex-col items-center gap-4 rounded-3xl px-6 py-10 text-center sm:py-14">
-          <span class="bg-tierra/10 text-tierra flex size-14 items-center justify-center rounded-full" aria-hidden="true">
-            <ng-icon name="lucideMap" size="1.75rem" />
-          </span>
-          <h2 class="font-heading text-2xl">{{ 'cart.emptyTitle' | translate: i18n.locale() }}</h2>
-          <p class="text-muted-foreground max-w-md">{{ 'cart.empty' | translate: i18n.locale() }}</p>
-          <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <a hlmBtn routerLink="/tours" class="w-full sm:w-auto">{{ 'cart.browse' | translate: i18n.locale() }}</a>
-            <a hlmBtn variant="outline" class="w-full sm:w-auto" [routerLink]="planTrip().path">{{ planTrip().labelKey | translate: i18n.locale() }}</a>
+        <!-- Same two columns as a full cart, so the page keeps its shape: a short note where the tours go, the summary on the right. -->
+        <div class="grid gap-6 lg:grid-cols-3">
+          <div id="cart-empty" hlmCard class="lg:col-span-2">
+            <div hlmCardContent class="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <span class="bg-tierra/10 text-tierra flex size-12 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
+                <ng-icon name="lucideMap" size="1.5rem" />
+              </span>
+              <div class="flex flex-1 flex-col gap-1">
+                <h2 class="font-heading text-xl">{{ 'cart.emptyTitle' | translate: i18n.locale() }}</h2>
+                <p class="text-muted-foreground text-sm">{{ 'cart.empty' | translate: i18n.locale() }}</p>
+              </div>
+              <a hlmBtn routerLink="/tours" class="w-full sm:w-auto">{{ 'cart.browse' | translate: i18n.locale() }}</a>
+            </div>
           </div>
+          <aside hlmCard class="hidden lg:flex" id="cart-summary-empty">
+            <div hlmCardContent class="flex flex-col gap-2">
+              <h2 class="font-heading text-lg">{{ 'cart.summary' | translate: i18n.locale() }}</h2>
+              <p class="text-muted-foreground text-sm">{{ 'cart.summaryEmpty' | translate: i18n.locale() }}</p>
+            </div>
+          </aside>
         </div>
-        @if (suggestions().length) {
-          <h2 class="font-heading mt-6 text-2xl">{{ 'cart.suggestions' | translate: i18n.locale() }}</h2>
-          <div class="grid gap-3 md:grid-cols-3" id="cart-suggestions">
-            @for (tour of suggestions(); track tour.id) {
-              <a class="block" [routerLink]="detailPath(tour.id)">
-                <app-tour-card [tour]="tour" />
+        @if (suggestions().tours.length) {
+          <h2 class="font-heading mt-6 text-2xl">{{ suggestions().titleKey | translate: i18n.locale() }}</h2>
+          <!-- one full row: a swipeable strip on phones, four columns on desktop -->
+          <div class="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 lg:pb-0" id="cart-suggestions">
+            @for (tour of suggestions().tours; track tour.id) {
+              <a class="block w-[72%] shrink-0 snap-start sm:w-[42%] lg:w-auto" [routerLink]="detailPath(tour.id)">
+                <app-tour-card [tour]="tour" sizes="(min-width: 1024px) 25vw, (min-width: 640px) 42vw, 72vw" />
               </a>
             }
           </div>
         }
       } @else {
+        <div class="grid gap-6 lg:grid-cols-3 lg:items-start">
+        <div class="flex flex-col gap-4 lg:col-span-2">
         @if (error(); as key) {
           <p role="alert" class="text-destructive text-sm">{{ key | translate: i18n.locale() }}</p>
         }
@@ -99,6 +113,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
             </li>
           }
         </ul>
+        </div>
 
         <section hlmCard>
           <div hlmCardContent class="flex flex-col gap-3">
@@ -122,6 +137,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
             }
           </div>
         </section>
+        </div>
       }
     </section>
   `,
@@ -145,11 +161,16 @@ export class Cart {
   }
 
   protected readonly partyKinds = ['adults', 'children'] as const;
-  protected readonly planTrip = this.catalog.planTrip;
   protected readonly detailPath = tourPath;
   protected readonly showEmpty = computed(() => this.cart.ready() && this.cart.items().length === 0);
-  /** The empty cart is a starting point, not a dead end: the first three featured tours. */
-  protected readonly suggestions = computed(() => this.catalog.featuredTours().slice(0, 3));
+  private readonly recent = inject(RecentTours);
+  /** The empty cart is a starting point, not a dead end: the tours already looked at, then the featured ones. */
+  protected readonly suggestions = computed(() => {
+    const seen = this.recent.ids().flatMap((id) => this.catalog.tourById(id) ?? []);
+    const fill = this.catalog.featuredTours().filter((tour) => !seen.includes(tour));
+    // always a full row of four: what they looked at first, then the featured tours
+    return { titleKey: seen.length ? 'cart.recent' : 'cart.suggestions', tours: [...seen, ...fill].slice(0, 4) };
+  });
 
   protected image(item: BookingSelection): string | null {
     return this.catalog.tourById(item.tourSlug)?.image ?? null;

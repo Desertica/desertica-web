@@ -199,7 +199,7 @@ Todo lo que se puede tocar tiene estos estados. Los componentes de `libs/ui` ya 
 | Desactivado | atributo `disabled`; se ve con `disabled:opacity-50` y no reacciona. Debe quedar claro por qué (texto de ayuda cerca). |
 | Cargando | botón desactivado con texto "…ndo"; contenido que llega con `hlm-skeleton` del mismo tamaño que lo que va a mostrar. |
 | Error | campo con borde y anillo `destructive` (lo pone `hlmInput` al ser inválido) y mensaje debajo. |
-| Vacío | frase que explica y una acción (carrito vacío → "Ver tours"). |
+| Vacío | frase que explica y una acción (carrito vacío → "Ver tours"). Una lista vacía mantiene la forma de la llena: el carrito vacío conserva sus dos columnas (nota compacta donde van los tours, "Resumen" a la derecha en escritorio) y debajo una fila completa de 4 tours (los vistos primero, luego los destacados; carrusel deslizable bajo 1024 px). |
 | Seleccionado | estado del control (`aria-checked`, `aria-pressed`, `aria-current="page"` en navegación) y su estilo. |
 
 ## 8. Contraste (WCAG AA)

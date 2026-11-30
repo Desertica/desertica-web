@@ -10,6 +10,7 @@ import {
 import { AnalyticsService, asCurrency } from '../../../core/analytics/analytics';
 import { tourItem } from '../../../core/analytics/items';
 import { PUBLIC_CONFIG } from '../../../core/config/public-config';
+import { RecentTours } from '../../../core/catalog/recent-tours';
 import { CatalogService } from '../../../core/catalog/catalog';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideDownload } from '@ng-icons/lucide';
@@ -70,6 +71,7 @@ export class TourDetail {
   readonly id = input.required<string>();
   protected readonly i18n = inject(I18nService);
   private readonly catalog = inject(CatalogService);
+  private readonly recent = inject(RecentTours);
   protected readonly resolved = computed(() => this.catalog.resolvedTour(this.id()));
   protected readonly hasDetails = tourHasDetails;
   private readonly prices = inject(TourPrices);
@@ -119,7 +121,10 @@ export class TourDetail {
       const data = this.resolved();
       this.i18n.locale();
       if (data) {
-        untracked(() => this.trackView(data.tour));
+        untracked(() => {
+          this.trackView(data.tour);
+          this.recent.add(data.tour.id);
+        });
       }
     });
 
