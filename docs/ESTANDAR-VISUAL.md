@@ -262,6 +262,7 @@ Antes, en oscuro: `primary` 3,35:1 y `tierra` 3,58:1 (texto claro sobre color me
 - Acción principal de formularios y paneles a todo el ancho en móvil.
 - Lo flotante (WhatsApp, aviso de cookies) no tapa acciones ni texto: la página deja espacio abajo y el aviso de cookies no pasa de un tercio de la pantalla.
 - Barra fija abajo (patrón de la ficha y del checkout): `fixed inset-x-0 bottom-0 z-30 bg-background/95 border-t backdrop-blur-md`, con `pb-[max(0.75rem,env(safe-area-inset-bottom))]`, en móvil y tableta (bajo `lg`, igual que la ficha, que apila el panel hasta 1024 px). Va en `<body>` (el `transform` del ScrollSmoother rompe `fixed` dentro de la página) y activa `FloatingUi.bottomBar`: la página reserva `h-20` al final y el botón de WhatsApp sube por encima. En la ficha muestra "Desde $45 [Reservar]" y, con la salida elegida, "(Resumen ˄) [Reservar $90]"; se oculta mientras el panel se ve.
+- Columna lateral que cambia de alto (panel de reserva de la ficha: crece al elegir fecha o agregar al carrito): en la cuadrícula ocupa dos filas, y la cuadrícula lleva `lg:grid-rows-[auto_1fr]` para que la altura extra vaya a la última fila y no separe los bloques de la otra columna. El bloque termina con margen abajo (`pb-10 sm:pb-14`) para que la columna más alta nunca toque la franja siguiente.
 
 ## 13. Piezas que ya existen (reusar antes de crear)
 
