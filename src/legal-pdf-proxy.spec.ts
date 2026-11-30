@@ -9,6 +9,14 @@ describe('legalPdfProxy', () => {
   const setup = async () => {
     const calls: string[] = [];
     const api = express();
+    api.get('/api/public/legal-documents/:kind', (req, res) => {
+      calls.push(req.originalUrl);
+      if (req.params.kind === 'COOKIES') {
+        res.status(404).json({ message: 'Legal document not found' });
+        return;
+      }
+      res.json({ kind: req.params.kind, text: 'Texto' });
+    });
     api.get('/api/public/legal-documents/:kind/pdf', (req, res) => {
       calls.push(req.originalUrl);
       if (req.params.kind === 'COOKIES') {
@@ -52,5 +60,19 @@ describe('legalPdfProxy', () => {
     expect((await get('TERMS?locale=fr')).status).toBe(404);
     expect((await get('TERMS?locale=es%26x=1')).status).toBe(404);
     expect(calls).toHaveLength(1);
+  });
+
+  it('passes the published text through for pages reached by a link click', async () => {
+    const { get, calls } = await setup();
+    const res = await get('PRIVACY/text?locale=es');
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ kind: 'PRIVACY', text: 'Texto' });
+    expect((await get('COOKIES/text?locale=es')).status).toBe(404);
+    expect((await get('WAIVER/text?locale=es')).status).toBe(404);
+    expect(calls).toEqual([
+      '/api/public/legal-documents/PRIVACY?locale=es',
+      '/api/public/legal-documents/COOKIES?locale=es',
+    ]);
   });
 });

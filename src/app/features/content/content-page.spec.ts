@@ -91,6 +91,33 @@ describe('ContentPage legal documents', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('#legal-viewer')).not.toBeNull();
   });
 
+  it('asks the legal proxy in the browser when the page was reached by a link click', async () => {
+    mock = mockApi({});
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === '/api/legal-pdf/TERMS/text?locale=en') {
+        return new Response(JSON.stringify(DOC), {
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      expect([url, init?.method]).toEqual(['/api/legal-pdf/TERMS?locale=en', 'HEAD']);
+      return new Response(null, { headers: { 'content-type': 'application/pdf' } });
+    });
+    setup('browser');
+    const fixture = TestBed.createComponent(ContentPage);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#legal-soon')).toBeNull();
+    await settle(fixture);
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle(fixture);
+
+    expect(el.querySelector('h1')?.textContent).toContain('Terms published');
+    expect(el.querySelector('#legal-viewer')).not.toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    fetchSpy.mockRestore();
+  });
+
   it('shows the LaTeX PDF in the viewer with its text under "View as text" when the API can typeset it', async () => {
     mock = mockApi({
       'GET /public/legal-documents/TERMS': () => ({ body: DOC }),

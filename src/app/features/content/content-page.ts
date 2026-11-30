@@ -57,12 +57,14 @@ const LEGAL_KINDS = {
     }
     @if (legalKind) {
       <section class="px-4 py-12 sm:px-6">
-        <app-legal-document
-          [doc]="legal()"
-          [title]="title()"
-          [kind]="legalKind"
-          [pdf]="legalPdf()"
-        />
+        @if (legalLoaded()) {
+          <app-legal-document
+            [doc]="legal()"
+            [title]="title()"
+            [kind]="legalKind"
+            [pdf]="legalPdf()"
+          />
+        }
       </section>
     } @else {
       <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
@@ -114,6 +116,8 @@ export class ContentPage {
   protected readonly legal = signal<LegalDocumentWithText | null>(null);
   /** The API typeset that version as a PDF (LaTeX): the page shows it in the viewer, else only the text. */
   protected readonly legalPdf = signal(false);
+  /** False only while the browser fetches a page reached by a link click, so "coming soon" never flashes. */
+  protected readonly legalLoaded = signal(true);
 
   protected readonly title = computed(
     () => this.legal()?.title || this.cms()?.title || this.i18n.t(this.data().titleKey ?? ''),
@@ -140,7 +144,8 @@ export class ContentPage {
   /**
    * Fetched on the server (the API URL never reaches the browser) and handed over in TransferState, so the
    * browser shows the same text without calling the API. Without an API or a published version the paper says
-   * the document is coming and gives the site contact; the cause is logged on the server.
+   * the document is coming and gives the site contact; the cause is logged on the server. A page reached by a link
+   * click has no server copy, so the browser asks this site's legal proxy instead.
    */
   private loadLegal(): void {
     const kind = this.legalKind;
@@ -154,8 +159,12 @@ export class ContentPage {
     const state = inject(TransferState);
     if (!isPlatformServer(inject(PLATFORM_ID))) {
       const saved = state.get(key, null);
-      this.legal.set(saved?.doc ?? null);
-      this.legalPdf.set(saved?.pdf ?? false);
+      if (saved) {
+        this.legal.set(saved.doc);
+        this.legalPdf.set(saved.pdf);
+      } else {
+        void this.fetchLegalInBrowser(kind, this.i18n.locale());
+      }
       return;
     }
 
@@ -181,5 +190,20 @@ export class ContentPage {
       this.legal.set(doc);
       this.legalPdf.set(pdf);
     });
+  }
+
+  private async fetchLegalInBrowser(kind: string, locale: string): Promise<void> {
+    this.legalLoaded.set(false);
+    const url = `/api/legal-pdf/${kind}`;
+    const [text, pdf] = await Promise.all([
+      fetch(`${url}/text?locale=${locale}`).catch(() => null),
+      fetch(`${url}?locale=${locale}`, { method: 'HEAD' }).catch(() => null),
+    ]);
+    const doc = text?.ok
+      ? ((await text.json().catch(() => null)) as LegalDocumentWithText | null)
+      : null;
+    this.legal.set(doc);
+    this.legalPdf.set(!!doc && !!pdf?.ok && pdf.headers.get('content-type') === 'application/pdf');
+    this.legalLoaded.set(true);
   }
 }
