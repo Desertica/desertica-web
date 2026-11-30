@@ -301,7 +301,13 @@ const navLinkDefs = {
     ['nav.contact', '/contact'],
   ],
   footerBrandLinks: [['nav.about', '/about'], ['nav.blog', '/blog'], ['nav.contact', '/contact']],
-  footerLegalLinks: [['footer.terms', '/terms'], ['footer.privacy', '/privacy'], ['footer.conduct', '/conduct']],
+  footerLegalLinks: [
+    ['footer.terms', '/terms'],
+    ['footer.privacy', '/privacy'],
+    ['footer.conduct', '/conduct'],
+    ['footer.cancellation', '/cancellation'],
+    ['footer.cookies', '/cookies'],
+  ],
 };
 const navI18n = Object.fromEntries(
   ['en', 'es'].map((l) => [
