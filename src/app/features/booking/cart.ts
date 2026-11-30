@@ -1,6 +1,8 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideMap } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { CancellationNote } from './cancellation-note';
@@ -9,6 +11,8 @@ import { BookingFlow, holdErrorKey, type BookingSelection } from '../../core/boo
 import { CartService } from '../../core/booking/cart';
 import { formatMoney, limaDateLong, limaTime } from '../../core/booking/format';
 import { CatalogService } from '../../core/catalog/catalog';
+import { tourPath } from '../../core/catalog/tours';
+import { TourCard } from '../../core/layout/tour-card';
 import { Turnstile } from '../../core/forms/turnstile';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
@@ -21,16 +25,36 @@ import { usePageMeta } from '../../core/seo/page-meta';
 @Component({
   selector: 'app-cart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CancellationNote, NgOptimizedImage, RouterLink, TranslatePipe, HlmButton, HlmCardImports, Turnstile],
+  imports: [CancellationNote, NgIcon, NgOptimizedImage, RouterLink, TranslatePipe, HlmButton, HlmCardImports, TourCard, Turnstile],
+  providers: [provideIcons({ lucideMap })],
   template: `
-    <section class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-12 sm:px-6">
+    <section class="mx-auto flex flex-col gap-6 px-4 py-12 sm:px-6" [class.max-w-3xl]="!showEmpty()" [class.max-w-6xl]="showEmpty()">
       <h1 class="font-heading text-3xl">{{ 'cart.title' | translate: i18n.locale() }}</h1>
 
       @if (!cart.ready()) {
         <!-- the saved cart is read after hydration; nothing is shown until then -->
-      } @else if (cart.items().length === 0) {
-        <p id="cart-empty">{{ 'cart.empty' | translate: i18n.locale() }}</p>
-        <a hlmBtn routerLink="/tours" class="w-fit">{{ 'cart.browse' | translate: i18n.locale() }}</a>
+      } @else if (showEmpty()) {
+        <div id="cart-empty" class="bg-muted/40 flex flex-col items-center gap-4 rounded-3xl px-6 py-10 text-center sm:py-14">
+          <span class="bg-tierra/10 text-tierra flex size-14 items-center justify-center rounded-full" aria-hidden="true">
+            <ng-icon name="lucideMap" size="1.75rem" />
+          </span>
+          <h2 class="font-heading text-2xl">{{ 'cart.emptyTitle' | translate: i18n.locale() }}</h2>
+          <p class="text-muted-foreground max-w-md">{{ 'cart.empty' | translate: i18n.locale() }}</p>
+          <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <a hlmBtn routerLink="/tours" class="w-full sm:w-auto">{{ 'cart.browse' | translate: i18n.locale() }}</a>
+            <a hlmBtn variant="outline" class="w-full sm:w-auto" [routerLink]="planTrip().path">{{ planTrip().labelKey | translate: i18n.locale() }}</a>
+          </div>
+        </div>
+        @if (suggestions().length) {
+          <h2 class="font-heading mt-6 text-2xl">{{ 'cart.suggestions' | translate: i18n.locale() }}</h2>
+          <div class="grid gap-3 md:grid-cols-3" id="cart-suggestions">
+            @for (tour of suggestions(); track tour.id) {
+              <a class="block" [routerLink]="detailPath(tour.id)">
+                <app-tour-card [tour]="tour" />
+              </a>
+            }
+          </div>
+        }
       } @else {
         @if (error(); as key) {
           <p role="alert" class="text-destructive text-sm">{{ key | translate: i18n.locale() }}</p>
@@ -121,6 +145,11 @@ export class Cart {
   }
 
   protected readonly partyKinds = ['adults', 'children'] as const;
+  protected readonly planTrip = this.catalog.planTrip;
+  protected readonly detailPath = tourPath;
+  protected readonly showEmpty = computed(() => this.cart.ready() && this.cart.items().length === 0);
+  /** The empty cart is a starting point, not a dead end: the first three featured tours. */
+  protected readonly suggestions = computed(() => this.catalog.featuredTours().slice(0, 3));
 
   protected image(item: BookingSelection): string | null {
     return this.catalog.tourById(item.tourSlug)?.image ?? null;

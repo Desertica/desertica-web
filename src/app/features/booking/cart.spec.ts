@@ -64,6 +64,14 @@ describe('Cart page', () => {
     expect(el.querySelector('#cart-empty')).not.toBeNull();
   });
 
+  it('offers a way on from the empty cart: browse tours, plan the trip and three featured tours', async () => {
+    const { el } = await mount([]);
+    const links = [...el.querySelectorAll('#cart-empty a')].map((a) => a.getAttribute('href'));
+    expect(links).toContain('/tours');
+    expect(links.length).toBe(2);
+    expect(el.querySelectorAll('#cart-suggestions app-tour-card').length).toBe(3);
+  });
+
   it('holds the seats and goes to checkout when the price has not changed, keeping the item in the cart', async () => {
     const { fixture, cart, el } = await mount([selection()]);
     await click(fixture, el, /Continue to checkout|Continuar al pago/i);
