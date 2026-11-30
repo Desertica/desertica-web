@@ -12,7 +12,7 @@ import {
 import { PublicData } from '../api/public-data';
 import { withBookingDefaults, withFormDefaults, withIntroDefaults } from '../cms/booking-defaults';
 import { CmsApi } from '../cms/cms-api';
-import type { BlogPost, CmsPage, CmsSnapshot, MediaSlot, Product } from '../cms/cms-models';
+import type { BlogPost, BlogSection, CmsPage, CmsSnapshot, MediaSlot, Product } from '../cms/cms-models';
 import { PLACEHOLDER_IMAGE } from '../images/placeholder-image';
 import { SHOW_PLACEHOLDERS, contactFromSite, legalFromSite, withSiteDefaults } from '../cms/site-defaults';
 import { type AppLocale } from '../i18n/catalogs';
@@ -87,6 +87,7 @@ export class CatalogService {
   readonly footerDestinations = computed(() => buildFooterDestinations(this.destinations()));
   readonly footerStamps = computed(() => buildFooterStamps(this.snapshot()?.media ?? {}));
   readonly posts = computed<readonly BlogPost[]>(() => this.snapshot()?.posts ?? []);
+  readonly blogSections = computed<readonly BlogSection[]>(() => this.snapshot()?.blogSections ?? []);
   readonly products = computed<readonly Product[]>(() => this.snapshot()?.products ?? []);
   readonly enabled = computed(() => this.snapshot() !== null);
 

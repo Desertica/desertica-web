@@ -1,7 +1,6 @@
 import en from '../../../locales/en.json';
 import es from '../../../locales/es.json';
 import { isFiller } from '../cms/cms-mapper';
-import { createBlogIndexStub } from './blog';
 import { tourPage } from './tour-pages';
 import { catalogTours, tourDestinations } from './tours';
 
@@ -31,7 +30,6 @@ describe('no placeholder text', () => {
       filler({
         tourDestinations,
         pages: catalogTours.map(tourPage),
-        blog: createBlogIndexStub(),
       }),
     ).toEqual([]);
   });

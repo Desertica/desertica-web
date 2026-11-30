@@ -74,3 +74,28 @@
   padding: 0.5rem;
   text-align: left;
 }
+
+/* Blog article: the editorial voice (XCharter, larger text, drop cap, big quotes). See ESTANDAR-VISUAL.md §2. */
+.content-body.content-body--article {
+  max-width: none;
+  color: var(--color-foreground);
+}
+
+.content-body--article > div > p:first-child::first-letter {
+  float: left;
+  color: var(--color-tierra);
+  font-size: var(--text-5xl);
+  line-height: 0.9;
+  padding: 0.35rem 0.5rem 0 0;
+}
+
+.content-body--article h2,
+.content-body--article h3 {
+  font-family: var(--font-heading);
+}
+
+.content-body--article blockquote {
+  margin-block: 2rem;
+  font-size: var(--text-2xl);
+  line-height: 1.35;
+}

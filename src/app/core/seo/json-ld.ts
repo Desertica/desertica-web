@@ -106,3 +106,34 @@ export function faqLd(questions: readonly { question: string; answer: string }[]
 export function serializeLd(value: JsonLd): string {
   return JSON.stringify(value).replace(/</g, '\\u003c');
 }
+
+export function blogPostingLd(input: {
+  headline: string;
+  description: string;
+  url: string;
+  image: string;
+  datePublished: string;
+  dateModified?: string;
+  authorName?: string;
+  section?: string;
+  organizationId: string;
+  inLanguage: string;
+}): JsonLd {
+  return {
+    '@context': CONTEXT,
+    '@type': 'BlogPosting',
+    headline: input.headline,
+    description: input.description,
+    url: input.url,
+    mainEntityOfPage: input.url,
+    image: [input.image],
+    ...(input.datePublished ? { datePublished: input.datePublished } : {}),
+    ...(input.dateModified ? { dateModified: input.dateModified } : {}),
+    author: input.authorName
+      ? { '@type': 'Person', name: input.authorName }
+      : { '@id': input.organizationId },
+    publisher: { '@id': input.organizationId },
+    ...(input.section ? { articleSection: input.section } : {}),
+    inLanguage: input.inLanguage,
+  };
+}

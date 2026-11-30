@@ -131,17 +131,45 @@ export type CmsPage = {
   }>;
 };
 
+/** "Datos prácticos" of a place (restaurant, winery...). Empty strings when not filled. */
+export type BlogPractical = {
+  place: string;
+  price: string;
+  hours: string;
+  howToGet: string;
+  mapUrl: string;
+};
+
+/** Blog section. Some slugs (`fun-facts`, `where-to-eat`, `events`, `news`) get their own block on the blog front page. */
+export type BlogSection = {
+  slug: string;
+  order: number;
+  i18n: LocalizedFields<{ title: string; description: string }>;
+};
+
 export type BlogPost = {
   slug: string;
   publishedDate: string;
+  updatedAt?: string;
+  /** Agenda only: the day of the event (ISO date). */
+  eventDate?: string;
   cover?: string;
   featured: boolean;
+  /** Section slug. */
+  section?: string;
+  /** Slugs of the linked tours. */
+  tours: readonly string[];
+  author?: { name: string; photo?: string };
   i18n: LocalizedFields<{
     title: string;
-    category: string;
     excerpt: string;
     content: string;
     seoDescription: string;
+    coverCaption: string;
+    /** Did-you-know only: the short figure shown big ("S/ 50"). */
+    highlight: string;
+    authorRole: string;
+    practical?: BlogPractical;
   }>;
 };
 
@@ -168,6 +196,7 @@ export type CmsSnapshot = {
   media: Readonly<Record<string, MediaSlot>>;
   pages: Readonly<Record<string, CmsPage>>;
   posts: readonly BlogPost[];
+  blogSections: readonly BlogSection[];
   products: readonly Product[];
 };
 

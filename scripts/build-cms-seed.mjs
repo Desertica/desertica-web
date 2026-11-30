@@ -200,6 +200,7 @@ const TRANSLATION_RULES = [
   [/^pages\.(terms|privacy|complaints|conduct|mincetur|cancellation|cookies)Lead$/, 'legal', 'lead'],
   [/^cookies\./, 'legal', 'cookies'],
   [/^notFound\./, 'global', 'not-found'],
+  [/^status\./, 'global', 'status'],
   [/^tours\./, 'tours', 'page'],
   [/^pages\.(landingLead|mappedRoutes|experienceLead)$/, 'global', 'placeholders'],
   [/^tour\.assure\./, 'tour-detail', 'assurances'],

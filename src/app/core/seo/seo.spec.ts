@@ -64,7 +64,7 @@ describe('SeoService', () => {
     expect(content('meta[property="og:locale:alternate"]')).toBe('es_PE');
     expect(content('meta[name="twitter:card"]')).toBe('summary_large_image');
     expect(content('meta[name="twitter:image"]')).toBe('https://desertica.pe/a.jpg');
-    expect(content('meta[name="robots"]')).toBe('index, follow');
+    expect(content('meta[name="robots"]')).toBe('index, follow, max-image-preview:large');
   });
 
   it('emits Organization and BreadcrumbList JSON-LD plus the page documents', async () => {
@@ -108,7 +108,7 @@ describe('SeoService', () => {
 
     seo.clearPage(owner);
     TestBed.tick();
-    expect(content('meta[name="robots"]')).toBe('index, follow');
+    expect(content('meta[name="robots"]')).toBe('index, follow, max-image-preview:large');
     expect(document.title).toBe('Desértica | Tours y experiencias en Ica');
   });
 

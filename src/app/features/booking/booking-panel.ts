@@ -56,6 +56,7 @@ import { provideCalendarI18n } from '../../core/i18n/calendar-i18n';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
 import { FloatingUi } from '../../core/layout/floating-ui';
+import { LoadError } from '../../core/layout/load-error';
 import { afterNextGsap } from '../../core/animation/gsap';
 import { SmoothScroll } from '../../core/animation/smooth-scroll';
 
@@ -88,6 +89,7 @@ const DEPARTURE_CARDS = 4;
     HlmSheetImports,
     NgIcon,
     Turnstile,
+    LoadError,
   ],
   // Here, not in app.config: the Spartan calendar would otherwise join the initial bundle.
   providers: [
@@ -163,12 +165,7 @@ const DEPARTURE_CARDS = 4;
             @if (loading()) {
               <hlm-skeleton class="h-32 w-full" />
             } @else if (loadFailed()) {
-              <p class="text-destructive text-sm" role="alert">
-                {{ 'booking.loadError' | translate: i18n.locale() }}
-              </p>
-              <button hlmBtn type="button" variant="outline" (click)="reload()">
-                {{ 'booking.retry' | translate: i18n.locale() }}
-              </button>
+              <app-load-error messageKey="booking.loadError" [canRetry]="true" (retry)="reload()" />
             } @else {
               @if (upcoming().length) {
                 <!-- The next departures, one tap each; the calendar stays behind "See more dates". -->
@@ -429,9 +426,7 @@ const DEPARTURE_CARDS = 4;
           } @else if (quoting()) {
             <hlm-skeleton class="h-24 w-full" />
           } @else if (quoteFailed()) {
-            <p class="text-destructive text-sm" role="alert">
-              {{ 'booking.quoteError' | translate: i18n.locale() }}
-            </p>
+            <app-load-error messageKey="booking.quoteError" />
           }
 
           @if (reserveError(); as key) {

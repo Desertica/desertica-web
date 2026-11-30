@@ -6,6 +6,7 @@ import {
 } from '@angular/ssr/node';
 import compression from 'compression';
 import express from 'express';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cmsConfigFromEnv } from './app/core/cms/cms-config';
 import { apiUrlFromEnv, assertProductionConfig, publicConfigFromEnv } from './app/core/config/public-config';
@@ -19,10 +20,21 @@ import { previewGate } from './preview';
 import { createPageCache, pageCacheKey } from './page-cache';
 import { clientKey, createRateLimiter } from './rate-limit';
 import { legacyRedirects, seoRouter } from './seo-routes';
-import { stripLocale } from './app/core/i18n/catalogs';
+import { DEFAULT_LOCALE, localeFromPath, stripLocale } from './app/core/i18n/catalogs';
+import { errorPage } from './error-page';
 import { contentSecurityPolicy } from './security-headers';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
+/** Hummingbird for the 500 page header, read once and drawn in the text colour; the page falls back to the name if it is missing. */
+const errorLogo = (() => {
+  try {
+    return readFileSync(join(browserDistFolder, 'brand/mark.svg'), 'utf8')
+      .replace(/<\?xml[^>]*>\s*/, '')
+      .replace(/#FFFFFF/gi, 'currentColor');
+  } catch {
+    return '';
+  }
+})();
 /** Angular's `outputHashing: all` names bundles `main-ABCD1234.js`. */
 const HASHED_ASSET = /-[A-Z0-9]{8}\.[a-z0-9]+$/;
 
@@ -200,6 +212,20 @@ app.use((req, res, next) => {
       await writeResponseToNodeResponse(response, res);
     })
     .catch(next);
+});
+
+/** Anything that throws while rendering ends here: a branded 500 page instead of Express's bare text. */
+app.use((error: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+
+  console.error(error);
+  const html = errorPage(localeFromPath(req.originalUrl) ?? DEFAULT_LOCALE, req.originalUrl, errorLogo);
+  setCsp(res, html);
+  res.status(500).setHeader('Cache-Control', 'no-store');
+  res.type('html').send(html);
 });
 
 /**

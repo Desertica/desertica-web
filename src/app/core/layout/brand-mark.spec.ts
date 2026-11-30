@@ -11,4 +11,12 @@ describe('BrandMark', () => {
     expect(host.querySelector('g')?.getAttribute('fill')).toBe('currentColor');
     expect(host.querySelectorAll('path').length).toBe(12);
   });
+
+  it('draws only the hummingbird when asked for the icon', () => {
+    const fixture = TestBed.createComponent(BrandMark);
+    fixture.componentRef.setInput('iconOnly', true);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('path').length).toBe(3);
+  });
 });

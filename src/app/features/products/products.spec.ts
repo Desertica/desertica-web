@@ -8,10 +8,7 @@ describe('Products', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Products],
-      providers: [
-        provideRouter([]),
-        { provide: IMAGE_LOADER, useValue: remoteImageLoader },
-      ],
+      providers: [provideRouter([]), { provide: IMAGE_LOADER, useValue: remoteImageLoader }],
     }).compileComponents();
   });
 
@@ -20,12 +17,12 @@ describe('Products', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
 
-    expect(compiled.querySelector('h1')?.textContent?.trim()).toBe('Coming soon');
-    expect(compiled.textContent).toContain('Pisco, tejas, and ceramics');
+    expect(compiled.querySelector('h1')?.textContent?.trim()).toBe("We're getting it ready");
+    expect(compiled.textContent).toContain('Pisco, tejas and ceramics from Ica');
     const link = compiled.querySelector('a');
     expect(link?.getAttribute('href')).toBe('/tours');
     expect(link?.textContent?.trim()).toBe('Tours');
-    expect(compiled.querySelector('img')?.className).toContain('rounded-none');
+    expect(link?.hasAttribute('hlmBtn')).toBe(true);
     expect(compiled.querySelector('button')).toBeNull();
   });
 });

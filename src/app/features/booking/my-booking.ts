@@ -22,6 +22,7 @@ import { CatalogService } from '../../core/catalog/catalog';
 import { withLocale } from '../../core/i18n/catalogs';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
+import { LoadError } from '../../core/layout/load-error';
 import { usePageMeta } from '../../core/seo/page-meta';
 
 /**
@@ -33,7 +34,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
 @Component({
   selector: 'app-my-booking',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CancellationNote, ReactiveFormsModule, RouterLink, TranslatePipe, HlmButton, HlmCardImports, HlmFieldImports, HlmInput],
+  imports: [LoadError, CancellationNote, ReactiveFormsModule, RouterLink, TranslatePipe, HlmButton, HlmCardImports, HlmFieldImports, HlmInput],
   template: `
     <section class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-12 sm:px-6">
       <h1 class="font-heading text-3xl">{{ 'myBooking.title' | translate: i18n.locale() }}</h1>
@@ -118,7 +119,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
           <p class="text-destructive" role="alert" id="booking-denied">{{ 'myBooking.denied' | translate: i18n.locale() }}</p>
         }
         @if (loadFailed()) {
-          <p class="text-destructive" role="alert">{{ 'myBooking.loadError' | translate: i18n.locale() }}</p>
+          <app-load-error messageKey="myBooking.loadError" />
         }
         @if (sent()) {
           <p role="status" id="booking-sent">{{ 'myBooking.sent' | translate: i18n.locale() }}</p>

@@ -52,6 +52,7 @@ El terracota (`tierra`) da carácter a la página: unos toques cálidos que acom
 
 - Botones y acciones: siguen en `primary` (verde). Un enlace o botón terracota compite con el CTA.
 - Errores y avisos de fallo: siguen en `destructive`. El terracota y el rojo de error tienen una luminosidad parecida (contraste entre ellos 1,1-1,3:1), así que en formularios el terracota se limita al `*` de obligatorio (§6) y nunca va junto a un mensaje de error; se distinguen por el tono (marrón anaranjado frente a rojo vivo) y porque el error siempre va con su texto y su borde en el campo.
+- Pantallas de estado (decisión del dueño, 30-11-2026): "no encontrada" (404) y "próximamente" usan `<app-status-page>` (`core/layout/status-page.ts`): colibrí, antetítulo terracota, título, una línea y los botones de salida. El error del servidor (500) es HTML suelto con el mismo diseño (`src/error-page.ts`), para que salga aunque Angular falle. Cuando falla solo una parte de la página (disponibilidad, una reserva, el descargo) va `<app-load-error>` (`core/layout/load-error.ts`): mensaje en `destructive`, "Reintentar" si la parte puede volver a cargar y WhatsApp si el número es real.
 - Textos largos (párrafos, bajadas, descripciones): se leen en `foreground` o `muted-foreground`.
 - Fondos grandes o secciones enteras.
 - Texto sobre fotos (ahí manda §9); sí se permite la raya decorativa `bg-tierra`.
@@ -70,6 +71,8 @@ Los valores de oscuro (terracota claro con texto oscuro) y su copia en el tema d
 ## 2. Tipografía
 
 Una sola familia, Radio Canada (`font-sans`; `font-heading` es la misma en peso 700). El tamaño base lo fija `html` (17 px en móvil, 18 px desde 640 px): no se toca, todo lo demás es relativo a él.
+
+**Excepción: el blog** (`features/blog`, decisión del dueño, 30-11-2026). Tiene voz de periódico: la cabecera ("Crónicas de Desértica"), los títulos de portada, sección y artículo, los títulos de bloque y el texto del artículo usan `font-document` (XCharter, la serif que ya carga la web para documentos). Tarjetas, antetítulos, metadatos, botones y la barra de secciones siguen en Radio Canada. El texto del artículo lleva capitular y citas grandes (`.content-body--article` en `content-body.css`). En ninguna otra página se usa la serif.
 
 | Uso | Clases |
 |---|---|

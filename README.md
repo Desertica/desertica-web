@@ -43,7 +43,8 @@ Per-route modes live in [`src/app/app.routes.server.ts`](src/app/app.routes.serv
 | `/products/:slug`    | **SSR** (`RenderMode.Server`)    | Product detail from Strapi                |
 | `/about`             | **SSR** (`RenderMode.Server`) | About page                                |
 | `/contact`           | **SSR** (`RenderMode.Server`) | Contact form (stored in Strapi or sent to the API) |
-| `/blog`              | **SSR** (`RenderMode.Server`)    | Posts from Strapi (empty state until published) |
+| `/blog`              | **SSR** (`RenderMode.Server`)    | Newspaper-style front page from Strapi (empty state until published) |
+| `/blog/section/:slug` | **SSR** (`RenderMode.Server`)   | Stories of one blog section                |
 | `/blog/:slug`        | **SSR** (`RenderMode.Server`)    | Post detail from Strapi                   |
 | `/nazca`             | **SSR** (`RenderMode.Server`) | Destination hub: Strapi page + its tours  |
 | `/huacachina`        | **SSR** (`RenderMode.Server`) | Destination hub: Strapi page + its tours  |

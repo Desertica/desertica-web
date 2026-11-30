@@ -25,6 +25,7 @@ import { isValidIdDocument, type IdDocType } from '../../core/forms/id-document'
 import { RequiredNote } from '../../core/forms/required-note';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
+import { LoadError } from '../../core/layout/load-error';
 import { usePageMeta } from '../../core/seo/page-meta';
 
 /** A waiver is signed by a person, so a RUC (company) is not offered. */
@@ -41,7 +42,7 @@ type Load = 'loading' | 'ready' | 'missing' | 'error';
 @Component({
   selector: 'app-waiver',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [LoadError, 
     ReactiveFormsModule,
     TranslatePipe,
     ContentBody,
@@ -66,7 +67,7 @@ type Load = 'loading' | 'ready' | 'missing' | 'error';
           <p role="alert" id="waiver-missing">{{ 'waiver.missing' | translate: i18n.locale() }}</p>
         }
         @case ('error') {
-          <p class="text-destructive" role="alert">{{ 'waiver.loadError' | translate: i18n.locale() }}</p>
+          <app-load-error messageKey="waiver.loadError" />
         }
         @default {
           @if (form(); as current) {

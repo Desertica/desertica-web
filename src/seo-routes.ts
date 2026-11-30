@@ -7,6 +7,8 @@ export type SeoEntry = { slug: string; updatedAt?: string };
 export type SeoCatalog = {
   tours: readonly SeoEntry[];
   posts: readonly SeoEntry[];
+  /** Blog sections (`/blog/section/<slug>`). */
+  blogSections?: readonly SeoEntry[];
   products: readonly SeoEntry[];
 };
 
@@ -40,7 +42,14 @@ const STATIC_PATHS: readonly string[] = [
 ];
 
 /** Utility and transactional pages that must never be indexed. */
-export const DISALLOWED_PATHS: readonly string[] = ['/api/', '/checkout', '/booking', '/pay/', '/waiver/', '/payment/'];
+export const DISALLOWED_PATHS: readonly string[] = [
+  '/api/',
+  '/checkout',
+  '/booking',
+  '/pay/',
+  '/waiver/',
+  '/payment/',
+];
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 20;
@@ -61,6 +70,7 @@ export function sitePaths(catalog: SeoCatalog): readonly { path: string; lastmod
     ...tourDestinations.map((destination) => ({ path: destination.hubPath })),
     ...catalog.tours.map((tour) => ({ path: `/tours/${tour.slug}`, lastmod: tour.updatedAt })),
     ...catalog.posts.map((post) => ({ path: `/blog/${post.slug}`, lastmod: post.updatedAt })),
+    ...(catalog.blogSections ?? []).map((section) => ({ path: `/blog/section/${section.slug}` })),
     ...catalog.products.map((item) => ({
       path: `/products/${item.slug}`,
       lastmod: item.updatedAt,
@@ -73,11 +83,7 @@ function urlFor(origin: string, path: string, locale: (typeof LOCALES)[number]):
 }
 
 const escapeXml = (value: string): string =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** One `<url>` per language, each listing every alternate (itself included), as Google expects. */
 export function sitemapXml(origin: string, catalog: SeoCatalog): string {
@@ -114,7 +120,13 @@ export function robotsTxt(origin: string, disallowAll = false): string {
     ? ['Disallow: /']
     : [
         // Each language has its own prefix, so every private path is listed once per language.
-        ...new Set(LOCALES.flatMap((locale) => DISALLOWED_PATHS.map((path) => `Disallow: ${path.startsWith('/api/') ? path : withLocale(path, locale)}`))),
+        ...new Set(
+          LOCALES.flatMap((locale) =>
+            DISALLOWED_PATHS.map(
+              (path) => `Disallow: ${path.startsWith('/api/') ? path : withLocale(path, locale)}`,
+            ),
+          ),
+        ),
         'Allow: /',
       ];
   return ['User-agent: *', ...rules, '', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
@@ -123,14 +135,21 @@ export function robotsTxt(origin: string, disallowAll = false): string {
 /** `/experiences/:slug` was a stub and `/reservations` a static page that ignored the CMS: both redirect permanently to `/tours`. */
 export function legacyRedirects(): express.Router {
   const router = express.Router();
-  const paths = ['', ...LOCALES.map((locale) => `/${locale}`)].flatMap((prefix) => [`${prefix}/experiences`, `${prefix}/experiences/:slug`, `${prefix}/reservations`]);
+  const paths = ['', ...LOCALES.map((locale) => `/${locale}`)].flatMap((prefix) => [
+    `${prefix}/experiences`,
+    `${prefix}/experiences/:slug`,
+    `${prefix}/reservations`,
+  ]);
   router.get(paths, (req, res) => {
     const slug = req.params['slug'];
     const locale = localeFromPath(req.path);
     const queryAt = req.originalUrl.indexOf('?');
     const query = queryAt === -1 ? '' : req.originalUrl.slice(queryAt);
     const prefix = locale ? `/${locale}` : '';
-    res.redirect(301, `${prefix}/tours${typeof slug === 'string' ? `/${encodeURIComponent(slug)}` : ''}${query}`);
+    res.redirect(
+      301,
+      `${prefix}/tours${typeof slug === 'string' ? `/${encodeURIComponent(slug)}` : ''}${query}`,
+    );
   });
   return router;
 }
@@ -191,15 +210,19 @@ export function seoRouter(options: SeoOptions): express.Router {
 }
 
 /** A collection that fails to load keeps its previous entries instead of vanishing from the sitemap. */
-async function loadCatalog(options: SeoOptions, previous?: SeoCatalog): Promise<{ catalog: SeoCatalog; complete: boolean }> {
+async function loadCatalog(
+  options: SeoOptions,
+  previous?: SeoCatalog,
+): Promise<{ catalog: SeoCatalog; complete: boolean }> {
   const base = options.strapiUrl;
   if (!base) {
     return { catalog: staticCatalog(), complete: true };
   }
 
-  const [tours, posts, products] = await Promise.all([
+  const [tours, posts, blogSections, products] = await Promise.all([
     fetchEntries(base, 'tours', options),
     fetchEntries(base, 'blog-posts', options),
+    fetchEntries(base, 'blog-categories', options),
     fetchEntries(base, 'products', options),
   ]);
   const keptTours = tours ?? previous?.tours;
@@ -208,6 +231,8 @@ async function loadCatalog(options: SeoOptions, previous?: SeoCatalog): Promise<
       // The app falls back to the bundled tours only when the CMS has none, and so does the sitemap.
       tours: keptTours?.length ? keptTours : staticCatalog().tours,
       posts: posts ?? previous?.posts ?? [],
+      // A section with no story yet is listed too; its page answers `noindex` until it has one.
+      blogSections: blogSections ?? previous?.blogSections ?? [],
       products: products ?? previous?.products ?? [],
     },
     complete: !!tours && !!posts && !!products,
