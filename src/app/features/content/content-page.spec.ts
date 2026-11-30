@@ -88,7 +88,7 @@ describe('ContentPage legal documents', () => {
       'Terms published',
     );
     expect(mock.calls).toHaveLength(0);
-    expect((fixture.nativeElement as HTMLElement).querySelector('#legal-viewer')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#legal-open-pdf')).not.toBeNull();
   });
 
   it('asks the legal proxy in the browser when the page was reached by a link click', async () => {
@@ -113,7 +113,7 @@ describe('ContentPage legal documents', () => {
     await settle(fixture);
 
     expect(el.querySelector('h1')?.textContent).toContain('Terms published');
-    expect(el.querySelector('#legal-viewer')).not.toBeNull();
+    expect(el.querySelector('#legal-open-pdf')).not.toBeNull();
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     fetchSpy.mockRestore();
   });
@@ -131,6 +131,10 @@ describe('ContentPage legal documents', () => {
     await settle(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
+    // The viewer is not created (nor the PDF fetched) until "View PDF" is opened.
+    expect(el.querySelector('#legal-viewer')).toBeNull();
+    el.querySelector<HTMLButtonElement>('.legal-text-version button')?.click();
+    await settle(fixture);
     expect(el.querySelector('#legal-viewer')?.getAttribute('src')).toBe(
       '/api/legal-pdf/TERMS?locale=en#view=FitH',
     );

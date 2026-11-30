@@ -6,6 +6,7 @@ import {
   computed,
   inject,
   input,
+  signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -100,18 +101,20 @@ import { legalOutline } from './legal-outline';
         <!-- Both closed: the page opens on the title and the buttons, and the PDF loads only when shown. -->
         <hlm-accordion class="legal-text-version mt-6" type="multiple">
           <!-- Phones skip the viewer: their browsers do not show a PDF inside a page reliably. -->
-          <hlm-accordion-item class="hidden sm:block">
+          <hlm-accordion-item class="hidden sm:block" (openedChange)="$event && pdfShown.set(true)">
             <hlm-accordion-trigger>{{
               'legal.viewPdf' | translate: i18n.locale()
             }}</hlm-accordion-trigger>
             <hlm-accordion-content>
-              <iframe
-                class="legal-viewer border-border mb-4 h-[85svh] w-full border"
-                [src]="viewerUrl()"
-                [title]="title()"
-                loading="lazy"
-                id="legal-viewer"
-              ></iframe>
+              @if (pdfShown()) {
+                <iframe
+                  class="legal-viewer border-border mb-4 h-[85svh] w-full border"
+                  [src]="viewerUrl()"
+                  [title]="title()"
+                  loading="lazy"
+                  id="legal-viewer"
+                ></iframe>
+              }
             </hlm-accordion-content>
           </hlm-accordion-item>
           <hlm-accordion-item>
@@ -217,6 +220,8 @@ export class LegalDocument {
   readonly kind = input<string>('');
   /** The API typeset this version as a PDF: show it in the viewer. */
   readonly pdf = input(false);
+  /** The viewer is created on first open: a hidden iframe would still fetch and render the PDF on page load. */
+  protected readonly pdfShown = signal(false);
 
   private readonly catalog = inject(CatalogService);
   protected readonly i18n = inject(I18nService);
