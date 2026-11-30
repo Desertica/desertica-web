@@ -20,7 +20,7 @@ import { previewGate } from './preview';
 import { createPageCache, pageCacheKey } from './page-cache';
 import { clientKey, createRateLimiter } from './rate-limit';
 import { legacyRedirects, seoRouter } from './seo-routes';
-import { DEFAULT_LOCALE, localeFromPath, stripLocale } from './app/core/i18n/catalogs';
+import { localeFromPath, stripLocale } from './app/core/i18n/catalogs';
 import { errorPage } from './error-page';
 import { contentSecurityPolicy } from './security-headers';
 
@@ -222,7 +222,9 @@ app.use((error: unknown, req: express.Request, res: express.Response, next: expr
   }
 
   console.error(error);
-  const html = errorPage(localeFromPath(req.originalUrl) ?? DEFAULT_LOCALE, errorLogo);
+  // A constant, not the matched text: nothing from the request URL reaches the HTML.
+  const locale = localeFromPath(req.originalUrl) === 'es' ? 'es' : 'en';
+  const html = errorPage(locale, errorLogo);
   setCsp(res, html);
   res.status(500).setHeader('Cache-Control', 'no-store');
   res.type('html').send(html);
