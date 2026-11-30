@@ -72,7 +72,17 @@
     "USD": "Dólares (USD)",
     "PEN": "Soles (PEN)"
   },
-  "legal": { "viewPdf": "Ver el PDF", "openPdf": "Abrir PDF", "textVersion": "Ver en texto", "contents": "Índice", "downloadPdf": "Descargar PDF", "print": "Imprimir", "soon": "Este documento estará disponible pronto.", "askEmail": "Si lo necesitas, escríbenos a {email}.", "whatsapp": "Escríbenos por WhatsApp" },
+  "legal": {
+    "viewPdf": "Ver el PDF",
+    "openPdf": "Abrir PDF",
+    "textVersion": "Ver en texto",
+    "contents": "Índice",
+    "downloadPdf": "Descargar PDF",
+    "print": "Imprimir",
+    "soon": "Este documento estará disponible pronto.",
+    "askEmail": "Si lo necesitas, escríbenos a {email}.",
+    "whatsapp": "Escríbenos por WhatsApp"
+  },
   "pages": {
     "landingLead": "Landing (SSG). Experiencias y reservas vienen después.",
     "mappedRoutes": "Rutas mapeadas",
@@ -371,6 +381,8 @@
     "preferences": "Preferencias de cookies"
   },
   "cart": {
+    "update": "Actualizar en el carrito",
+    "inTrip": "En tu viaje",
     "title": "Carrito",
     "empty": "Tu carrito está vacío. Elige un tour y una fecha para empezar.",
     "browse": "Ver tours",
@@ -389,8 +401,18 @@
     "keepBrowsing": "Seguir viendo tours",
     "changeDate": "Cambiar fecha"
   },
-  "calendar": { "previousMonth": "Ir al mes anterior", "nextMonth": "Ir al mes siguiente", "previousYear": "Ir al año anterior", "nextYear": "Ir al año siguiente", "previousYears": "Ir a los años anteriores", "nextYears": "Ir a los años siguientes" },
+  "calendar": {
+    "previousMonth": "Ir al mes anterior",
+    "nextMonth": "Ir al mes siguiente",
+    "previousYear": "Ir al año anterior",
+    "nextYear": "Ir al año siguiente",
+    "previousYears": "Ir a los años anteriores",
+    "nextYears": "Ir a los años siguientes"
+  },
   "booking": {
+    "depositHint": "En el pago puedes elegir reservar con el {percent} % hoy ({deposit}) y pagar el resto ({balance}) el día del tour.",
+    "backToTrip": "Volver a tu viaje",
+    "addAnotherDate": "Agregar otra fecha",
     "title": "Reserva en línea",
     "lead": "Elige fecha y tu grupo. La moneda se cambia con el selector del sitio (en el encabezado o en el menú). Guardamos tus cupos mientras completas la reserva.",
     "currency": "Moneda",
@@ -471,7 +493,12 @@
     "bankNote": "Pago procesado por Culqi. Tu banco puede pedirte un código: no cierres esta ventana.",
     "unpaid": "Tienes una reserva sin pagar:",
     "unpaidPay": "Ir al pago",
-    "summary": { "heading": "Resumen de tu reserva", "today": "Hoy pagas", "rest": "Lo que falta", "details": "Ver detalle" },
+    "summary": {
+      "heading": "Resumen de tu reserva",
+      "today": "Hoy pagas",
+      "rest": "Lo que falta",
+      "details": "Ver detalle"
+    },
     "errorRequired": "Este campo es obligatorio.",
     "errorEmail": "Ingresa un correo válido.",
     "errorDocument": "El número no corresponde al tipo de documento.",

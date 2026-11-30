@@ -8,7 +8,9 @@
       [title]="data.tour.titleKey | translate: i18n.locale()"
     />
 
-    <div class="mt-8 grid gap-8 lg:grid-cols-5 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-3 xl:grid-cols-3">
+    <div
+      class="mt-8 grid gap-8 lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-3 xl:grid-cols-3"
+    >
       <div class="flex flex-col gap-4 lg:col-span-3 xl:col-span-2">
         <p class="text-muted-foreground max-w-2xl text-base sm:text-lg">
           {{ data.page.leadKey | translate: i18n.locale() }}
@@ -38,44 +40,55 @@
         }
       </div>
 
-      <div class="flex flex-col gap-4 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 xl:col-span-1 xl:col-start-3">
+      <!-- Desktop: the panel alone in its column, spanning the three rows; it follows the scroll (see BookingPanel). -->
+      <div
+        class="flex flex-col gap-4 lg:col-span-2 lg:col-start-4 lg:row-span-3 lg:row-start-1 lg:self-stretch xl:col-span-1 xl:col-start-3"
+      >
         @if (bookingEngine) {
-          <app-booking-panel
-            class="lg:top-[calc(var(--header-h)+1.5rem)] lg:rounded-3xl"
-            [tour]="data.tour"
-          />
+          <app-booking-panel class="lg:rounded-3xl" [tour]="data.tour" />
         } @else {
           <app-tour-book
             class="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:max-h-[calc(100dvh-var(--header-h)-3rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-3xl"
             [tour]="data.tour"
           />
         }
-        @if (askHref(); as href) {
-          <a
-            hlmBtn
-            variant="outline"
-            class="w-full"
-            [href]="href"
-            target="_blank"
-            rel="noopener noreferrer"
-            (click)="trackAsk()"
-          >
-            <ng-icon [svg]="whatsappIcon" aria-hidden="true" />
-            {{ 'tour.askWhatsapp' | translate: i18n.locale() }}
-            <span class="sr-only">{{ 'a11y.newTab' | translate: i18n.locale() }}</span>
-          </a>
+      </div>
+
+      <!-- Under the panel on phones and tablets; under the itinerary on desktop, so the panel column stays short. -->
+      <div class="flex flex-col gap-4 lg:col-span-3 lg:col-start-1 lg:row-start-3 xl:col-span-2">
+        @if (askHref() || data.page.itineraryFile) {
+          <div class="flex flex-col gap-3 lg:flex-row">
+            @if (askHref(); as href) {
+              <a
+                hlmBtn
+                variant="outline"
+                class="w-full lg:w-auto"
+                [href]="href"
+                target="_blank"
+                rel="noopener noreferrer"
+                (click)="trackAsk()"
+              >
+                <ng-icon [svg]="whatsappIcon" aria-hidden="true" />
+                {{ 'tour.askWhatsapp' | translate: i18n.locale() }}
+                <span class="sr-only">{{ 'a11y.newTab' | translate: i18n.locale() }}</span>
+              </a>
+            }
+            @if (data.page.itineraryFile; as file) {
+              <a hlmBtn variant="outline" class="w-full lg:w-auto" [href]="file" download>
+                <ng-icon name="lucideDownload" aria-hidden="true" />
+                {{ 'tour.downloadItinerary' | translate: i18n.locale() }}
+              </a>
+            }
+          </div>
         }
-        @if (data.page.itineraryFile; as file) {
-          <a hlmBtn variant="outline" class="w-full" [href]="file" download>
-            <ng-icon name="lucideDownload" aria-hidden="true" />
-            {{ 'tour.downloadItinerary' | translate: i18n.locale() }}
-          </a>
-        }
-        <app-tour-assurances [custom]="data.page.assurances" />
+        <app-tour-assurances class="lg:max-w-2xl" [custom]="data.page.assurances" />
       </div>
 
       @if (data.page.itinerary.length) {
-        <app-tour-timeline class="lg:col-span-3 xl:col-span-2" [stops]="data.page.itinerary" />
+        <app-tour-timeline
+          class="lg:col-span-3 lg:row-start-2 xl:col-span-2"
+          [stops]="data.page.itinerary"
+        />
       }
     </div>
   </div>

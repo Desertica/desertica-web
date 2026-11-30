@@ -44,7 +44,10 @@ describe('BookingPanel', () => {
 
   afterEach(() => mock?.restore());
 
-  const mount = async (overrides: Parameters<typeof mockApi>[0] = {}, api: PublicApi | null = API) => {
+  const mount = async (
+    overrides: Parameters<typeof mockApi>[0] = {},
+    api: PublicApi | null = API,
+  ) => {
     mock = mockApi({
       'GET /public/tours/*/availability': (call) => ({
         body: { data: call.query.get('month') === day.month ? [departure(day.startsAt)] : [] },
@@ -93,10 +96,18 @@ describe('BookingPanel', () => {
       {},
       {
         tours: [publicTour({ format: 'PRIVATE' })],
-        rules: { depositPercent: 20, availabilityMonths: 2, adultsMin: 2, childrenMin: 0, peopleMax: 3 },
+        rules: {
+          depositPercent: 20,
+          availabilityMonths: 2,
+          adultsMin: 2,
+          childrenMin: 0,
+          peopleMax: 3,
+        },
       },
     );
-    const calls = mock.calls.filter((call) => call.path === '/public/tours/dune-buggy/availability');
+    const calls = mock.calls.filter(
+      (call) => call.path === '/public/tours/dune-buggy/availability',
+    );
     expect(calls).toHaveLength(2);
     expect(calls[0]?.query.get('format')).toBe('PRIVATE');
     // The CMS starts at 1 adult; the API minimum is 2 and the party stops at 3.
@@ -121,10 +132,14 @@ describe('BookingPanel', () => {
 
   it('keeps working with the built-in limits when the API has no public data', async () => {
     const { fixture, internals } = await mount({}, null);
-    const calls = mock.calls.filter((call) => call.path === '/public/tours/dune-buggy/availability');
+    const calls = mock.calls.filter(
+      (call) => call.path === '/public/tours/dune-buggy/availability',
+    );
     expect(calls).toHaveLength(3);
     expect(internals.adults()).toBe(1);
-    expect((fixture.nativeElement as HTMLElement).querySelector('#booking-language-label')).toBeNull();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('#booking-language-label'),
+    ).toBeNull();
   });
 
   it('reloads prices when the visitor switches to soles', async () => {
@@ -165,20 +180,36 @@ describe('BookingPanel', () => {
     const { fixture, internals } = await mount();
     internals.onDate(day.date);
     await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
 
-    expect(fixture.nativeElement.querySelector('#booking-currency-label')).toBeNull();
-    (fixture.nativeElement.querySelector('#booking-add') as HTMLButtonElement).click();
+    expect(root.querySelector('#booking-currency-label')).toBeNull();
+    (root.querySelector('#booking-add') as HTMLButtonElement).click();
     await settle(fixture);
 
     const cart = TestBed.inject(CartService);
     expect(cart.items()).toHaveLength(1);
-    expect(cart.items()[0]).toMatchObject({ tourSlug: 'dune-buggy', departureId: DEPARTURE_ID, currency: 'USD', adults: 1 });
+    expect(cart.items()[0]).toMatchObject({
+      tourSlug: 'dune-buggy',
+      departureId: DEPARTURE_ID,
+      currency: 'USD',
+      adults: 1,
+    });
     expect(mock.calls.some((call) => call.path === '/public/holds')).toBe(false);
-    expect(fixture.nativeElement.querySelector('#booking-added')).not.toBeNull();
+    // In the cart: the panel shows the trip, not the form again.
+    expect(root.querySelector('#booking-in-trip')).not.toBeNull();
+    expect(root.querySelector('#booking-add')).toBeNull();
 
+    // "Add another date" brings the form back; the departure already in the cart would be replaced, so it says "update".
+    (root.querySelector('#booking-add-another') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(text(root.querySelector('#booking-add')!).trim()).toBe('Update in cart');
     internals.bump('adults', 1);
     await settle(fixture);
-    expect(fixture.nativeElement.querySelector('#booking-added')).toBeNull();
+    (root.querySelector('#booking-add') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(cart.items()).toHaveLength(1);
+    expect(cart.items()[0]?.adults).toBe(2);
+    expect(root.querySelector('#booking-in-trip')).not.toBeNull();
   });
 
   it('holds the seats and moves on to the checkout', async () => {
@@ -199,7 +230,7 @@ describe('BookingPanel', () => {
     expect(TestBed.inject(Router).url).toBe('/checkout');
   });
 
-  it('offers full payment (picked) or the deposit, and carries the choice to the checkout', async () => {
+  it('shows the total and says the deposit is chosen in the checkout, which starts from full payment', async () => {
     const { fixture, internals } = await mount();
     internals.onDate(day.date);
     await settle(fixture);
@@ -207,30 +238,34 @@ describe('BookingPanel', () => {
 
     expect(root.querySelector('#booking-total [aria-hidden="true"]')?.textContent).toBe('*');
     expect(root.querySelector('#booking-tax-note')?.textContent).toContain('(*)');
-    expect(root.querySelector('[for="booking-pay-full"] [data-checked="true"]')).not.toBeNull();
-    expect(text(root.querySelector('[for="booking-pay-deposit"]')!)).toContain('20%');
-    expect(root.querySelector('#booking-deposit-rest')?.textContent).toContain('$USD 126.40');
+    expect(root.querySelector('[for="booking-pay-deposit"]')).toBeNull();
+    expect(text(root.querySelector('#booking-deposit')!)).toContain('20%');
+    expect(text(root.querySelector('#booking-deposit')!)).toContain('$USD 126.40');
 
-    (root.querySelector('[for="booking-pay-deposit"]') as HTMLElement).click();
-    await settle(fixture);
     (root.querySelector('#booking-continue') as HTMLButtonElement).click();
     await settle(fixture);
 
-    expect(TestBed.inject(BookingFlow).selection()?.paymentKind).toBe('DEPOSIT');
+    expect(TestBed.inject(BookingFlow).selection()?.paymentKind).toBeUndefined();
   });
 
-  it('shows the added tour with its photo, date, party and total', async () => {
-    const { fixture, internals } = await mount();
-    internals.onDate(day.date);
-    await settle(fixture);
-    (fixture.nativeElement.querySelector('#booking-add') as HTMLButtonElement).click();
-    await settle(fixture);
+  it('shows the tour already in the cart with its photo, date, party and total, also when the page opens again', async () => {
+    const first = await mount();
+    first.internals.onDate(day.date);
+    await settle(first.fixture);
+    (first.fixture.nativeElement.querySelector('#booking-add') as HTMLButtonElement).click();
+    await settle(first.fixture);
+    first.fixture.destroy();
 
-    const added = fixture.nativeElement.querySelector('#booking-added') as HTMLElement;
-    expect(added.querySelector('img')).not.toBeNull();
-    expect(text(added)).toContain('Added to your trip');
-    expect(text(added)).toContain('09:00 · 1 adult · $USD 158');
-    expect(added.querySelector('a[href$="/cart"]')).not.toBeNull();
+    // Back from the cart: a new panel reads the cart.
+    const { fixture } = await mount();
+    const root = fixture.nativeElement as HTMLElement;
+    const item = root.querySelector('[data-trip-item]') as HTMLElement;
+    expect(text(root.querySelector('#booking-in-trip')!)).toContain('In your trip');
+    expect(item.querySelector('img')).not.toBeNull();
+    expect(text(item)).toContain('09:00');
+    expect(text(item)).toContain('1 adult · Group');
+    expect(text(item)).toContain('$USD 158');
+    expect(root.querySelector('#booking-view-cart')?.getAttribute('href')).toMatch(/\/cart$/);
   });
 
   it('explains a full departure and refreshes availability', async () => {
@@ -271,7 +306,9 @@ describe('BookingPanel', () => {
 
     cards[0]!.click();
     await settle(fixture);
-    expect(mock.calls.find((call) => call.path === '/public/quotes')?.body).toMatchObject({ departureId: DEPARTURE_ID });
+    expect(mock.calls.find((call) => call.path === '/public/quotes')?.body).toMatchObject({
+      departureId: DEPARTURE_ID,
+    });
     expect(root.querySelector('#booking-total')).not.toBeNull();
   });
 
@@ -303,17 +340,6 @@ describe('BookingPanel', () => {
     fixture.destroy();
     expect(document.querySelector('#booking-bar')).toBeNull();
     expect(floating.bottomBar()).toBe(false);
-  });
-
-  it('sticks only while the whole panel fits the window, and never scrolls inside itself', async () => {
-    const { fixture } = await mount();
-    const host = fixture.nativeElement as HTMLElement;
-    expect(host.classList.contains('lg:sticky')).toBe(true);
-
-    Object.defineProperty(host, 'offsetHeight', { configurable: true, value: window.innerHeight + 1 });
-    window.dispatchEvent(new Event('resize'));
-    await settle(fixture);
-    expect(host.classList.contains('lg:sticky')).toBe(false);
   });
 
   it('says so when nothing is available and when the API is down', async () => {

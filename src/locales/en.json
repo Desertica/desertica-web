@@ -72,7 +72,17 @@
     "USD": "US dollars (USD)",
     "PEN": "Peruvian soles (PEN)"
   },
-  "legal": { "viewPdf": "View the PDF", "openPdf": "Open PDF", "textVersion": "View as text", "contents": "Contents", "downloadPdf": "Download PDF", "print": "Print", "soon": "This document will be available soon.", "askEmail": "If you need it, write to us at {email}.", "whatsapp": "Message us on WhatsApp" },
+  "legal": {
+    "viewPdf": "View the PDF",
+    "openPdf": "Open PDF",
+    "textVersion": "View as text",
+    "contents": "Contents",
+    "downloadPdf": "Download PDF",
+    "print": "Print",
+    "soon": "This document will be available soon.",
+    "askEmail": "If you need it, write to us at {email}.",
+    "whatsapp": "Message us on WhatsApp"
+  },
   "pages": {
     "landingLead": "Landing (SSG). Experiences and reservations come next.",
     "mappedRoutes": "Mapped routes",
@@ -371,6 +381,8 @@
     "preferences": "Cookie preferences"
   },
   "cart": {
+    "update": "Update in cart",
+    "inTrip": "In your trip",
     "title": "Cart",
     "empty": "Your cart is empty. Pick a tour and a date to start.",
     "browse": "Browse tours",
@@ -389,8 +401,18 @@
     "keepBrowsing": "Keep browsing tours",
     "changeDate": "Change date"
   },
-  "calendar": { "previousMonth": "Go to the previous month", "nextMonth": "Go to the next month", "previousYear": "Go to the previous year", "nextYear": "Go to the next year", "previousYears": "Go to the previous years", "nextYears": "Go to the next years" },
+  "calendar": {
+    "previousMonth": "Go to the previous month",
+    "nextMonth": "Go to the next month",
+    "previousYear": "Go to the previous year",
+    "nextYear": "Go to the next year",
+    "previousYears": "Go to the previous years",
+    "nextYears": "Go to the next years"
+  },
   "booking": {
+    "depositHint": "At checkout you can book with {percent}% today ({deposit}) and pay the rest ({balance}) on the day of the tour.",
+    "backToTrip": "Back to your trip",
+    "addAnotherDate": "Add another date",
     "title": "Book online",
     "lead": "Pick a date and your group. Change the currency with the site selector (in the header or in the menu). We hold your seats while you check out.",
     "currency": "Currency",
@@ -471,7 +493,12 @@
     "bankNote": "Payment processed by Culqi. Your bank may ask you for a code: keep this window open.",
     "unpaid": "You have an unpaid booking:",
     "unpaidPay": "Go to payment",
-    "summary": { "heading": "Booking summary", "today": "You pay today", "rest": "Left to pay", "details": "See details" },
+    "summary": {
+      "heading": "Booking summary",
+      "today": "You pay today",
+      "rest": "Left to pay",
+      "details": "See details"
+    },
     "errorRequired": "This field is required.",
     "errorEmail": "Enter a valid email.",
     "errorDocument": "The document number does not match the type.",
