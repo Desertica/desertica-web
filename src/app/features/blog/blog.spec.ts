@@ -90,10 +90,12 @@ async function render<T>(
 describe('Blog', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  it('shows a coming soon banner that links to tours when there are no posts', async () => {
+  it('shows the magazine masthead and a first-issue note when there are no posts', async () => {
     const page = await render(Blog, {}, false);
 
-    expect(page.querySelector('h1')?.textContent?.trim()).toBe("We're writing the first issue");
+    expect(page.querySelector('h1')?.textContent?.trim()).toBe('Desértica Chronicles');
+    expect(page.textContent).toContain("We're writing the first issue");
+    expect(page.querySelector('app-status-page')).toBeNull();
     const link = page.querySelector('a[href="/tours"]');
     expect(link?.textContent?.trim()).toBe('Tours');
     expect(link?.hasAttribute('hlmBtn')).toBe(true);

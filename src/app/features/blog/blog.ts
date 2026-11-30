@@ -19,7 +19,6 @@ import { TOURS_PATH } from '../../core/catalog/tours';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
 import { PhotoCta } from '../../core/layout/photo-cta';
-import { StatusPage } from '../../core/layout/status-page';
 import { usePageMeta } from '../../core/seo/page-meta';
 import { BlogCardView } from './blog-card';
 import { BlogMasthead } from './blog-masthead';
@@ -36,7 +35,6 @@ import { BlogMasthead } from './blog-masthead';
     BlogCardView,
     BlogMasthead,
     PhotoCta,
-    StatusPage,
   ],
   templateUrl: './blog.html',
 })

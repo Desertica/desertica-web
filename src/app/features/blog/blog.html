@@ -199,12 +199,19 @@
     [ctaLink]="toursPath"
   />
 } @else {
-  <app-status-page
-    icon="lucideHourglass"
-    labelKey="pages.blogSoon"
-    titleKey="pages.blogSoonTitle"
-    bodyKey="pages.blogSoonLead"
-  >
-    <a hlmBtn [routerLink]="toursPath">{{ 'nav.tours' | translate: i18n.locale() }}</a>
-  </app-status-page>
+  <!-- No stories yet: the magazine is there, with its masthead, waiting for the first issue. -->
+  <div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+    <app-blog-masthead [heading]="true" />
+    <div class="py-16 text-center">
+      <p class="font-document text-3xl text-balance">
+        {{ 'pages.blogSoonTitle' | translate: i18n.locale() }}
+      </p>
+      <p class="text-muted-foreground mt-3 text-lg">
+        {{ 'pages.blogSoonLead' | translate: i18n.locale() }}
+      </p>
+      <a hlmBtn class="mt-8" [routerLink]="toursPath">{{
+        'nav.tours' | translate: i18n.locale()
+      }}</a>
+    </div>
+  </div>
 }
