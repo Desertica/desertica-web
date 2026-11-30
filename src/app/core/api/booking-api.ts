@@ -165,6 +165,25 @@ export class BookingApi {
     );
   }
 
+  /**
+   * Whether the API can serve that version as a PDF (LaTeX). The first call composes it (about a second), so this
+   * also warms the API's copy before a visitor opens the viewer.
+   */
+  async legalDocumentPdf(
+    kind: 'TERMS' | 'PRIVACY' | 'CANCELLATION' | 'COOKIES' | 'CONDUCT',
+    locale: string,
+  ): Promise<boolean> {
+    try {
+      const { response } = await this.api.GET('/public/legal-documents/{kind}/pdf', {
+        params: { path: { kind }, query: { locale } },
+        parseAs: 'arrayBuffer',
+      });
+      return response.ok && response.headers.get('content-type') === 'application/pdf';
+    } catch {
+      return false;
+    }
+  }
+
   legalDocuments(locale: string): Promise<ApiResult<{ data: LegalDocument[] }>> {
     return settle(
       this.api.GET('/public/legal-documents/current', { params: { query: { locale } } }),

@@ -45,6 +45,18 @@ describe('CookieBanner', () => {
     expect(TestBed.inject(ConsentService).marketing()).toBe(false);
   });
 
+  it('lets clicks through beside the card, so the footer links under it stay usable', async () => {
+    const fixture = TestBed.createComponent(CookieBanner);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+
+    // jsdom has no layout: the classes are what makes the full-width layer click-through (Tailwind).
+    expect(host.classList).toContain('pointer-events-none');
+    expect(host.querySelector('section')?.classList).toContain('pointer-events-auto');
+    // M9: at 375 px it never covers more than a third of the screen.
+    expect(host.querySelector('section')?.classList).toContain('max-h-[33svh]');
+  });
+
   it('rejects all optional categories in one click', async () => {
     const fixture = TestBed.createComponent(CookieBanner);
     await fixture.whenStable();

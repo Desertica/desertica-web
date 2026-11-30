@@ -32,6 +32,7 @@ import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { PublicData } from '../../../core/api/public-data';
 import { TourPrices } from '../../../core/catalog/tour-prices';
 import { CatalogTour } from '../../../core/catalog/tours';
+import { provideCalendarI18n } from '../../../core/i18n/calendar-i18n';
 import { I18nService } from '../../../core/i18n/i18n';
 import { TranslatePipe } from '../../../core/i18n/translate-pipe';
 import { CatalogService } from '../../../core/catalog/catalog';
@@ -100,7 +101,8 @@ function partyMaxValidator(max: number): ValidatorFn {
     HlmRadioGroupImports,
     HlmToggleGroupImports,
   ],
-  providers: [provideIcons({ lucideChevronDown })],
+  // Here, not in app.config: the Spartan calendar would otherwise join the initial bundle.
+  providers: [provideIcons({ lucideChevronDown }), provideCalendarI18n()],
   host: {
     class: 'block w-full',
   },
@@ -303,9 +305,7 @@ function partyMaxValidator(max: number): ValidatorFn {
                 <hlm-radio-indicator indicator />
               </hlm-radio>
               <span class="flex min-w-0 flex-1 flex-col text-start">
-                <span class="text-sm font-medium tracking-wide uppercase">{{
-                  'tour.payLater' | translate: i18n.locale()
-                }}</span>
+                <span class="text-sm font-medium tracking-wide uppercase">{{ depositTitle() }}</span>
                 @if (depositPrice() !== null) {
                   <span id="tour-pay-deposit-amount">
                     {{ 'gallery.currency' | translate: i18n.locale() }}
@@ -355,6 +355,12 @@ export class TourBook {
     return unit === undefined || rate === null
       ? null
       : tourDuePrice(unit, 'deposit', this.partySize(), rate);
+  });
+  protected readonly depositTitle = computed(() => {
+    const rate = this.booking.depositRate;
+    return rate === null
+      ? this.i18n.t('booking.deposit')
+      : this.i18n.t('booking.depositTitle').replace('{percent}', String(Math.round(rate * 100)));
   });
   protected readonly duePrice = computed(() =>
     this.payment() === 'deposit' ? this.depositPrice() : this.fullPrice(),
@@ -534,7 +540,7 @@ export class TourBook {
       adults: String(this.form.controls.adults.value),
       children: String(this.form.controls.children.value),
       format: format ? this.i18n.t(`tour.${format}`) : '',
-      payment: this.i18n.t(payment === 'deposit' ? 'tour.payLater' : 'tour.payFull'),
+      payment: payment === 'deposit' ? this.depositTitle() : this.i18n.t('tour.payFull'),
       amount: amount === null ? '' : String(amount),
     });
   }

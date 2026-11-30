@@ -1,10 +1,4 @@
-import type {
-  TourFaq,
-  TourFeature,
-  TourPage,
-  TourStop,
-  TourVideo,
-} from '../catalog/tour-pages';
+import type { TourFaq, TourFeature, TourPage, TourStop, TourVideo } from '../catalog/tour-pages';
 import { IMAGE_FOCUS, type CatalogDestination, type CatalogTour } from '../catalog/tours';
 import { PLACEHOLDER_IMAGE } from '../images/placeholder-image';
 import { featureIcon } from '../icons/feature-icons';
@@ -12,6 +6,8 @@ import { LOCALES, type AppLocale } from '../i18n/catalogs';
 import {
   PALETTE_TOKENS,
   type BlogPost,
+  type BlogPractical,
+  type BlogSection,
   type BookingSettings,
   type CmsNavLink,
   type CmsNavigation,
@@ -39,6 +35,7 @@ export type CmsRaw = {
   mediaSlots?: RawByLocale;
   pages?: RawByLocale;
   posts?: RawByLocale;
+  blogSections?: RawByLocale;
   products?: RawByLocale;
   site?: RawEntry | null;
   theme?: RawEntry | null;
@@ -234,21 +231,51 @@ export function mapCms(raw: CmsRaw, options: MapOptions): CmsSnapshot {
 
   const posts: BlogPost[] = [...groupBySlug(raw.posts)].map(([slug, byLocale]) => {
     const base = baseOf(byLocale) ?? {};
-    return {
+    // Relations are stored per language and the automatic English version is written without them: take them from either one.
+    const relation = (field: string): RawEntry | undefined =>
+      asRecord(byLocale.en?.[field]) ?? asRecord(byLocale.es?.[field]);
+    const author = relation('author');
+    const authorName = text(author?.['name']);
+    const tours =
+      [byLocale.es, byLocale.en]
+        .map((entry) => asList(entry?.['tours']) ?? [])
+        .find((list) => list.length) ?? [];
+    return compact({
       slug,
       publishedDate: text(base['publishedDate']) ?? '',
+      updatedAt: text(base['updatedAt']),
+      eventDate: text(base['eventDate']),
       cover: media(base['cover']) ?? text(base['coverUrl']),
       featured: base['featured'] === true,
+      section: text(relation('section')?.['slug']),
+      tours: tours.flatMap((tour) => text(tour['slug']) ?? []),
+      author: authorName
+        ? compact({ name: authorName, photo: media(author?.['photo']) })
+        : undefined,
       i18n: localized(byLocale, (entry) => ({
         title: text(entry['title']) ?? '',
-        category: text(entry['category']) ?? '',
         excerpt: text(entry['excerpt']) ?? '',
         content: text(entry['content']) ?? '',
         seoDescription: text(entry['seoDescription']) ?? '',
+        coverCaption: text(entry['coverCaption']) ?? '',
+        highlight: text(entry['highlight']) ?? '',
+        authorRole: text(asRecord(entry['author'] ?? author)?.['role']) ?? '',
+        practical: practical(entry['practical']),
       })),
-    };
+    });
   });
   posts.sort((a, b) => b.publishedDate.localeCompare(a.publishedDate));
+
+  const blogSections: BlogSection[] = [...groupBySlug(raw.blogSections)]
+    .map(([slug, byLocale]) => ({
+      slug,
+      order: num(baseOf(byLocale)?.['order']) ?? 1,
+      i18n: localized(byLocale, (entry) => ({
+        title: text(entry['title']) ?? '',
+        description: text(entry['description']) ?? '',
+      })),
+    }))
+    .sort((a, b) => a.order - b.order);
 
   const products: Product[] = [...groupBySlug(raw.products)]
     .map(([slug, byLocale]) => {
@@ -281,6 +308,7 @@ export function mapCms(raw: CmsRaw, options: MapOptions): CmsSnapshot {
     media: mediaSlots,
     pages,
     posts,
+    blogSections,
     products,
   };
 }
@@ -437,9 +465,23 @@ type Grouped = Partial<Record<AppLocale, RawEntry>>;
  * Without dates (or on a tie) English comes first, as before.
  */
 function baseOf(byLocale: Grouped): RawEntry | undefined {
-  const stamp = (entry: RawEntry | undefined) => Date.parse(String(entry?.['publishedAt'] ?? '')) || 0;
+  const stamp = (entry: RawEntry | undefined) =>
+    Date.parse(String(entry?.['publishedAt'] ?? '')) || 0;
   const { en, es } = byLocale;
   return es && stamp(es) > stamp(en) ? es : (en ?? es);
+}
+
+function practical(value: unknown): BlogPractical | undefined {
+  const entry = asRecord(value);
+  const field = (name: keyof BlogPractical) => text(entry?.[name]) ?? '';
+  const result = {
+    place: field('place'),
+    price: field('price'),
+    hours: field('hours'),
+    howToGet: field('howToGet'),
+    mapUrl: field('mapUrl'),
+  };
+  return Object.values(result).some(Boolean) ? result : undefined;
 }
 
 function groupBySlug(source: RawByLocale | undefined): Map<string, Grouped> {
@@ -531,17 +573,10 @@ function stops(
 function videos(value: unknown, mediaBase: string | null): TourVideo[] {
   return (asList(value) ?? []).flatMap((item): TourVideo[] => {
     const poster = mediaUrl(item['poster'], mediaBase) ?? text(item['posterUrl']);
-    if (!poster) {
-      return [];
-    }
-
-    return [
-      compact({
-        poster,
-        webm: mediaUrl(item['webm'], mediaBase) ?? text(item['webmUrl']),
-        mp4: mediaUrl(item['mp4'], mediaBase) ?? text(item['mp4Url']),
-      }),
-    ];
+    const webm = mediaUrl(item['webm'], mediaBase) ?? text(item['webmUrl']);
+    const mp4 = mediaUrl(item['mp4'], mediaBase) ?? text(item['mp4Url']);
+    // A poster without a file is not a video: the section only shows clips that play.
+    return poster && (webm || mp4) ? [compact({ poster, webm, mp4 })] : [];
   });
 }
 
@@ -554,7 +589,10 @@ function bodyKeys(
   const parts = Object.fromEntries(
     LOCALES.map((locale) => [
       locale,
-      (text(byLocale[locale]?.['body']) ?? '').split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean),
+      (text(byLocale[locale]?.['body']) ?? '')
+        .split(/\n\s*\n/)
+        .map((part) => part.trim())
+        .filter((part) => part && !isFiller(part)),
     ]),
   ) as Record<AppLocale, string[]>;
   const count = Math.max(...LOCALES.map((locale) => parts[locale].length));
@@ -616,6 +654,15 @@ function assign(target: Record<string, string>, key: string, value: string | und
   if (value) {
     target[key] = value;
   }
+}
+
+/** shortcut: catches the usual Lorem ipsum filler only, not any other placeholder an editor types. */
+const FILLER =
+  /\b(lorem ipsum|dolor sit amet|consectetur adipiscing|suspendisse potenti|pellentesque habitant|vestibulum ante ipsum)\b/i;
+
+/** Placeholder Latin left by the seed or an editor: never shown on a real page. */
+export function isFiller(value: string): boolean {
+  return FILLER.test(value);
 }
 
 function text(value: unknown): string | undefined {

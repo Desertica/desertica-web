@@ -16,11 +16,13 @@ import { HlmInput } from '@spartan-ng/helm/input';
 import { PurchaseTracker } from '../../core/analytics/purchase';
 import { BookingApi, type PublicBooking } from '../../core/api/booking-api';
 import { BookingFlow } from '../../core/booking/booking-flow';
+import { CancellationNote } from './cancellation-note';
 import { formatMoney, limaDateLong, limaTime } from '../../core/booking/format';
 import { CatalogService } from '../../core/catalog/catalog';
 import { withLocale } from '../../core/i18n/catalogs';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
+import { LoadError } from '../../core/layout/load-error';
 import { usePageMeta } from '../../core/seo/page-meta';
 
 /**
@@ -32,7 +34,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
 @Component({
   selector: 'app-my-booking',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, HlmButton, HlmCardImports, HlmFieldImports, HlmInput],
+  imports: [LoadError, CancellationNote, ReactiveFormsModule, RouterLink, TranslatePipe, HlmButton, HlmCardImports, HlmFieldImports, HlmInput],
   template: `
     <section class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-12 sm:px-6">
       <h1 class="font-heading text-3xl">{{ 'myBooking.title' | translate: i18n.locale() }}</h1>
@@ -69,22 +71,19 @@ import { usePageMeta } from '../../core/seo/page-meta';
               <div class="flex justify-between"><dt>{{ 'myBooking.paid' | translate: i18n.locale() }}</dt><dd id="booking-paid">{{ money(current.paidCents) }}</dd></div>
               <div class="flex justify-between font-medium"><dt>{{ 'myBooking.pending' | translate: i18n.locale() }}</dt><dd>{{ money(current.pendingCents) }}</dd></div>
             </dl>
+            @if (current.pendingCents > 0 && current.paidCents > 0) {
+              <p class="text-sm" id="booking-balance-due">{{ balanceDue(current.pendingCents) }}</p>
+            }
             @if (current.status === 'PENDING_PAYMENT' && canPay()) {
               <a hlmBtn class="w-fit" [routerLink]="['/checkout/payment', current.reference]">{{ 'myBooking.pay' | translate: i18n.locale() }}</a>
             }
           </div>
         </section>
 
-        @if (current.cancellationTiers?.length) {
-          <section class="flex flex-col gap-2">
-            <h2 class="font-heading text-xl">{{ 'myBooking.cancellation' | translate: i18n.locale() }}</h2>
-            <ul class="text-muted-foreground list-disc ps-5 text-sm">
-              @for (tier of current.cancellationTiers; track tier.hoursBefore) {
-                <li>{{ tierLabel(tier.hoursBefore ?? 0, tier.refundPercent ?? 0) }}</li>
-              }
-            </ul>
-          </section>
-        }
+        <section class="flex flex-col gap-2">
+          <h2 class="font-heading text-xl">{{ 'myBooking.cancellation' | translate: i18n.locale() }}</h2>
+          <app-cancellation-note id="my-booking-cancellation" />
+        </section>
 
         @if (current.waivers?.length) {
           <section class="flex flex-col gap-2">
@@ -120,7 +119,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
           <p class="text-destructive" role="alert" id="booking-denied">{{ 'myBooking.denied' | translate: i18n.locale() }}</p>
         }
         @if (loadFailed()) {
-          <p class="text-destructive" role="alert">{{ 'myBooking.loadError' | translate: i18n.locale() }}</p>
+          <app-load-error messageKey="myBooking.loadError" />
         }
         @if (sent()) {
           <p role="status" id="booking-sent">{{ 'myBooking.sent' | translate: i18n.locale() }}</p>
@@ -185,6 +184,10 @@ export class MyBooking {
     const at = this.booking()?.startsAt;
     return at ? limaDateLong(at, this.i18n.locale()) : '';
   });
+  /** The rest of a deposit booking is due on the day of the tour (owner's rule); the date is the departure's. */
+  protected balanceDue(pendingCents: number): string {
+    return this.i18n.t('myBooking.balanceDue').replace('{balance}', this.money(pendingCents)).replace('{date}', this.date());
+  }
   protected readonly time = computed(() => {
     const at = this.booking()?.startsAt;
     return at ? limaTime(at, this.i18n.locale()) : '';
@@ -210,10 +213,6 @@ export class MyBooking {
 
   protected money(cents: number): string {
     return formatMoney(cents, this.booking()?.currency ?? 'USD', this.i18n.locale());
-  }
-
-  protected tierLabel(hours: number, percent: number): string {
-    return this.i18n.t('checkout.tier').replace('{hours}', String(hours)).replace('{percent}', String(percent));
   }
 
   protected async requestAccess(): Promise<void> {

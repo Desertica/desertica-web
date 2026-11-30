@@ -11,7 +11,14 @@ class Host {
   tokens: (string | null)[] = [];
 }
 
-type Options = { sitekey: string; language: string; callback: (token: string) => void; 'expired-callback': () => void };
+type Options = {
+  sitekey: string;
+  language: string;
+  callback: (token: string) => void;
+  'expired-callback': () => void;
+  'before-interactive-callback': () => void;
+  'after-interactive-callback': () => void;
+};
 
 describe('Turnstile', () => {
   const render = vi.fn<(element: HTMLElement, options: Options) => string>(() => 'widget-1');
@@ -58,6 +65,20 @@ describe('Turnstile', () => {
     options.callback('token-1');
     options['expired-callback']();
     expect(fixture.componentInstance.tokens).toEqual(['token-1', null]);
+  });
+
+  it('takes no room in the form until Cloudflare shows a challenge', async () => {
+    const fixture = await mount('0xSITEKEY');
+    const host = fixture.nativeElement.querySelector('app-turnstile') as HTMLElement;
+    expect(host.classList.contains('absolute')).toBe(true);
+
+    const options = render.mock.calls[0]?.[1] as Options;
+    options['before-interactive-callback']();
+    fixture.detectChanges();
+    expect(host.classList.contains('block')).toBe(true);
+    options['after-interactive-callback']();
+    fixture.detectChanges();
+    expect(host.classList.contains('absolute')).toBe(true);
   });
 
   it('resets the single-use challenge and clears the token', async () => {

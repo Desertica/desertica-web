@@ -7,6 +7,7 @@ import {
   afterNextRender,
   inject,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { PUBLIC_CONFIG } from '../config/public-config';
@@ -18,10 +19,13 @@ type TurnstileApi = {
     options: {
       sitekey: string;
       theme: 'auto';
+      appearance: 'interaction-only';
       language: string;
       callback: (token: string) => void;
       'expired-callback': () => void;
       'error-callback': () => void;
+      'before-interactive-callback': () => void;
+      'after-interactive-callback': () => void;
     },
   ) => string;
   reset: (widgetId?: string) => void;
@@ -40,7 +44,8 @@ const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render
 @Component({
   selector: 'app-turnstile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  // Out of the layout (no gap in flex forms) until Cloudflare actually shows a challenge; never display:none, so it still runs.
+  host: { '[class]': "interactive() ? 'block' : 'absolute size-0 overflow-hidden'" },
   template: `
     @if (enabled) {
       <div #widget></div>
@@ -56,6 +61,7 @@ export class Turnstile {
   private widgetId: string | undefined;
 
   readonly enabled = this.siteKey !== null;
+  protected readonly interactive = signal(false);
   /** Emits the token once solved, and `null` when it expires or the challenge fails. */
   readonly tokenChange = output<string | null>();
 
@@ -85,10 +91,14 @@ export class Turnstile {
     this.widgetId = api.render(element, {
       sitekey: siteKey,
       theme: 'auto',
+      // Invisible unless Cloudflare needs the visitor to click; with a managed or invisible key most people never see it.
+      appearance: 'interaction-only',
       language: this.i18n.locale(),
       callback: (token) => this.tokenChange.emit(token),
       'expired-callback': () => this.tokenChange.emit(null),
       'error-callback': () => this.tokenChange.emit(null),
+      'before-interactive-callback': () => this.interactive.set(true),
+      'after-interactive-callback': () => this.interactive.set(false),
     });
   }
 

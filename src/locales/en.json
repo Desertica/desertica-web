@@ -40,10 +40,13 @@
     "mariaReicheDesc": "The lines, explained beside the desert.",
     "home": "Home"
   },
+  "forms": { "requiredNote": "Fields marked * are required." },
+  "checkoutHeader": { "back": "Back", "secure": "Secure payment", "help": "Questions? WhatsApp" },
   "a11y": {
     "toggleTheme": "Toggle color theme",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
+    "closeSummary": "Close summary",
     "chooseCurrency": "Currency",
     "chooseLanguage": "Language",
     "whatsapp": "WhatsApp",
@@ -69,6 +72,17 @@
     "USD": "US dollars (USD)",
     "PEN": "Peruvian soles (PEN)"
   },
+  "legal": {
+    "viewPdf": "View the PDF",
+    "openPdf": "Open PDF",
+    "textVersion": "View as text",
+    "contents": "Contents",
+    "downloadPdf": "Download PDF",
+    "print": "Print",
+    "soon": "This document will be available soon.",
+    "askEmail": "If you need it, write to us at {email}.",
+    "whatsapp": "Message us on WhatsApp"
+  },
   "pages": {
     "landingLead": "Landing (SSG). Experiences and reservations come next.",
     "mappedRoutes": "Mapped routes",
@@ -76,16 +90,19 @@
     "toursCtaTitle": "Looking for something else?",
     "toursCtaLead": "Private tours and custom days if the list doesn't fit.",
     "productsLead": "Pisco, tejas, and ceramics. Catalog later.",
+    "productsSoonLead": "Pisco, tejas and ceramics from Ica. Meanwhile, the desert is waiting.",
+    "productsSoonTitle": "We're getting it ready",
     "productsSoon": "Coming soon",
     "contactTitle": "Contact Us",
     "contactLead": "Questions about tours and dates. To book, use Plan your trip.",
     "blogLead": "Stories from Ica and Huacachina.",
+    "blogSoonLead": "Fun facts, where to eat and what's on in the desert.",
+    "blogSoonTitle": "We're writing the first issue",
     "blogSoon": "Coming soon",
-    "blogHeroAlt": "Ica desert dunes at dusk.",
     "nazcaLead": "Nazca lines and desert flights.",
     "huacachinaLead": "Dunes, oasis, and nights by the lagoon.",
     "paracasLead": "Ballestas, cliffs, and Paracas sand.",
-    "legalVersion": "Version {version}, in force since {date}.",
+    "legalVersion": "In force since {date}",
     "termsLead": "Terms of the reservation.",
     "privacyLead": "How we handle personal data.",
     "complaintsLead": "Complaints book.",
@@ -145,6 +162,8 @@
     "minceturAlt": "Registered travel and tourism agency, MINCETUR",
     "complaintsAlt": "Complaints book",
     "ruc": "RUC",
+    "bookings": "Bookings",
+    "support": "Support",
     "social": {
       "whatsapp": "WhatsApp",
       "instagram": "Instagram",
@@ -211,7 +230,6 @@
     "detailsLabel": "Details",
     "detailsOverview": "Description and itinerary",
     "videosLabel": "Tour videos",
-    "videoSoon": "Video coming soon",
     "clipPlay": "Play {tour}, clip {n}",
     "book": "Book",
     "bookLead": "Date, language, and group size. We reply on the thread.",
@@ -227,7 +245,6 @@
     "format": "Format",
     "payment": "Payment",
     "payFull": "Pay full price",
-    "payLater": "Book now, pay later",
     "shared": "Group",
     "private": "Private",
     "both": "Group or private",
@@ -246,9 +263,9 @@
     "galleryNext": "Next photo",
     "downloadItinerary": "Download itinerary",
     "assure": {
-      "payLater": "Book now, pay later:",
-      "payLaterBody": "Secure your spot",
-      "cancel": "Free cancellation:",
+      "payLater": "Book with a deposit:",
+      "payLaterBody": "Pay part today and the rest on the day of the tour",
+      "cancel": "Free date change:",
       "cancelBody": "Up to 24 hours before the tour",
       "price": "Final prices:",
       "priceBody": "All taxes and booking fees included"
@@ -264,10 +281,6 @@
     "duneBuggy": {
       "lead": "Ride the Huacachina dunes in a tubular, with stops to board and stay for the low light.",
       "lead2": "We meet in Ica. The pace is the group's. Confirmation before the engine starts.",
-      "description": {
-        "p1": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae nisl at erat tristique tincidunt, sed interdum nisl a tincidunt posuere.",
-        "p2": "Suspendisse potenti. Curabitur at lectus nec nisi tincidunt gravida. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas."
-      },
       "practices": {
         "group": {
           "title": "Small group",
@@ -313,12 +326,6 @@
           "expanded": "Back toward the oasis as the light goes. The close follows the day, not a fixed clock."
         }
       },
-      "details": {
-        "description": {
-          "p1": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam tincidunt, sapien at fermentum pretium, lorem nisl iaculis erat, vitae vehicula nisl lorem sit amet nisl.",
-          "p2": "Praesent sagittis, lorem a tincidunt tincidunt, nisl nisl aliquam nisl, a tincidunt nisl nisl sit amet nisl. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae."
-        }
-      },
       "termsSummary": "Booking is confirmed on WhatsApp. Cancellations and changes follow the published terms.",
       "included": {
         "guide": "Guide in Spanish or English.",
@@ -354,7 +361,32 @@
   },
   "blog": {
     "empty": "No posts yet. Check back soon.",
-    "back": "Back to the blog"
+    "back": "Back to the blog",
+    "name": "Desértica Chronicles",
+    "tagline": "Fun facts, where to eat and what's on in Ica, Huacachina, Paracas and Nazca.",
+    "place": "Ica, Peru",
+    "sections": "Blog sections",
+    "front": "Front page",
+    "ticker": "News",
+    "recommended": "Recommended",
+    "latest": "Latest stories",
+    "seeAll": "See all",
+    "minutes": "min read",
+    "ctaTitle": "Tempted to visit?",
+    "ctaText": "Dune buggies, sandboarding, Nazca and Paracas with local guides.",
+    "ctaButton": "See tours",
+    "sectionEmpty": "No stories in this section yet.",
+    "practical": "Good to know",
+    "where": "Where",
+    "price": "Price",
+    "hours": "Hours",
+    "howToGet": "Getting there",
+    "map": "View on the map",
+    "liveIt": "Experience it with us",
+    "from": "From",
+    "seeTour": "See tour",
+    "share": "Share:",
+    "keepReading": "Keep reading"
   },
   "products": {
     "empty": "No products yet. Check back soon.",
@@ -377,8 +409,15 @@
     "preferences": "Cookie preferences"
   },
   "cart": {
+    "update": "Update in cart",
+    "inTrip": "In your trip",
     "title": "Cart",
-    "empty": "Your cart is empty. Pick a tour and a date to start.",
+    "empty": "Add the tours you like from their page. Price and seats are confirmed when you book.",
+    "summary": "Summary",
+    "summaryEmpty": "Your total will show here once you add tours.",
+    "recent": "Keep planning your trip",
+    "emptyTitle": "Your trip is empty",
+    "suggestions": "Most popular",
     "browse": "Browse tours",
     "remove": "Remove",
     "reserveOne": "Reserve this tour",
@@ -388,12 +427,25 @@
     "open": "Open cart",
     "priceChanged": "The price changed. Check the new total and reserve again.",
     "unavailable": "This departure is no longer available. Remove it and pick another date.",
-    "openWithCount": "Open cart, {count} people",
-    "added": "Added to your cart.",
+    "openWithCount": "Open cart ({count})",
+    "added": "Added to your trip",
     "view": "View cart",
-    "add": "Add to cart"
+    "add": "Add to cart",
+    "keepBrowsing": "Keep browsing tours",
+    "changeDate": "Change date"
+  },
+  "calendar": {
+    "previousMonth": "Go to the previous month",
+    "nextMonth": "Go to the next month",
+    "previousYear": "Go to the previous year",
+    "nextYear": "Go to the next year",
+    "previousYears": "Go to the previous years",
+    "nextYears": "Go to the next years"
   },
   "booking": {
+    "depositHint": "At checkout you can book with {percent}% today ({deposit}) and pay the rest ({balance}) on the day of the tour.",
+    "backToTrip": "Back to your trip",
+    "addAnotherDate": "Add another date",
     "title": "Book online",
     "lead": "Pick a date and your group. Change the currency with the site selector (in the header or in the menu). We hold your seats while you check out.",
     "currency": "Currency",
@@ -403,6 +455,12 @@
     "noAvailability": "No departures in the coming months for these options. Try another currency, format or language.",
     "departures": "Departure",
     "seatsLeft": "{count} seats left",
+    "fewLeft": "{count} left",
+    "dateTime": "Date and time",
+    "moreDates": "See more dates",
+    "summary": "Summary",
+    "summaryTitle": "Your selection",
+    "change": "Change",
     "perPerson": "per person",
     "perGroup": "per group",
     "fewer": "Fewer people",
@@ -410,6 +468,10 @@
     "total": "Total",
     "deposit": "Deposit",
     "taxIncluded": "Prices include taxes.",
+    "depositTitle": "Book with {percent}% today",
+    "depositRest": "The rest ({balance}) is paid on the day of the tour.",
+    "depositOption": "Book with {percent}% today ({deposit}) and pay the rest ({balance}) on the day of the tour",
+    "cancellationShort": "No refunds if you cancel, including the deposit. You can change the date for free up to 24 h before the tour; after that, no changes. If the tour can’t run because of the weather, an order from the authorities or the operator, you get a 100% refund or a new date. [Read the full policy]",
     "quoteError": "We could not price this group. Please try again.",
     "continue": "Continue to checkout",
     "holding": "Holding your seats…",
@@ -428,7 +490,7 @@
     "firstName": "First name",
     "lastName": "Last name",
     "email": "Email",
-    "phone": "Phone (optional)",
+    "phone": "Phone",
     "country": "Country",
     "passengers": "Passengers",
     "passengersLead": "One entry per traveller, as it appears on their ID.",
@@ -448,21 +510,28 @@
       "RUC": "RUC"
     },
     "payment": "How much do you want to pay now?",
-    "payDeposit": "Pay a deposit now",
-    "notes": "Notes (optional)",
+    "notes": "Notes",
     "legal": "Terms",
-    "accept": "I accept the",
-    "version": "version",
-    "legalDoc": {
-      "TERMS": "terms and conditions",
-      "PRIVACY": "privacy policy",
-      "CANCELLATION": "cancellation policy"
+    "acceptDoc": {
+      "TERMS": "I accept the [terms and conditions]",
+      "PRIVACY": "I accept the [privacy policy]",
+      "CANCELLATION": "I accept the [cancellation policy]"
     },
     "legalError": "We could not load the current legal documents. Please reload the page.",
-    "tier": "Up to {hours} hours before the tour: {percent}% refund",
     "complaints": "Complaints book",
     "submit": "Create my booking",
-    "sending": "Creating your booking…",
+    "sending": "Preparing your payment…",
+    "pay": "Pay {amount}",
+    "payNow": "Pay {amount} now",
+    "bankNote": "Payment processed by Culqi. Your bank may ask you for a code: keep this window open.",
+    "unpaid": "You have an unpaid booking:",
+    "unpaidPay": "Go to payment",
+    "summary": {
+      "heading": "Booking summary",
+      "today": "You pay today",
+      "rest": "Left to pay",
+      "details": "See details"
+    },
     "errorRequired": "This field is required.",
     "errorEmail": "Enter a valid email.",
     "errorDocument": "The document number does not match the type.",
@@ -498,12 +567,15 @@
     "errorCancelled": "The verification was cancelled. You can try again.",
     "errorUnavailable": "This payment is no longer available. Open \"My booking\" to see the current state.",
     "errorGeneric": "We could not start the payment. Please try again.",
+    "restOnTourDay": "The rest is paid on the day of the tour.",
     "nothingDue": "This booking has nothing left to pay.",
     "linkLoading": "Loading your payment link…",
     "linkMissing": "This payment link is not valid. Please check the link in your email.",
     "linkGone": "This payment link has expired or was already used. You can open your booking to see its state.",
     "linkError": "We could not load this payment link. Please try again.",
-    "threeDsReturn": "Completing the verification with your bank…"
+    "threeDsReturn": "Completing the verification with your bank…",
+    "retryHelp": "Your details are still here: you can try again or",
+    "whatsappHelp": "message us on WhatsApp."
   },
   "myBooking": {
     "title": "My booking",
@@ -517,6 +589,7 @@
     "meeting": "Meeting point",
     "paid": "Paid",
     "pending": "Pending",
+    "balanceDue": "Pay the rest ({balance}) on the day of the tour: {date}.",
     "pay": "Pay now",
     "cancellation": "Cancellation policy",
     "waivers": "Waivers",
@@ -572,6 +645,7 @@
     "product": "Product",
     "bookingRef": "Booking reference",
     "amount": "Amount claimed",
+    "currency": "Currency",
     "amountError": "Enter a valid amount and choose a currency.",
     "description": "Description of the product or service",
     "claim": "Your claim",
@@ -596,23 +670,28 @@
     "passenger": "Passenger",
     "minAge": "Minimum age (years)",
     "minHeight": "Minimum height",
-    "version": "Waiver version",
     "thanks": "Thank you. Your waiver is signed and saved.",
     "alreadySigned": "This waiver is already signed.",
     "noText": "The text of this waiver is not available online yet. Please contact us before the tour.",
     "minor": "I am signing on behalf of a minor",
     "minorHint": "Enter your own name and document as the parent or legal guardian.",
     "signerName": "Full name of the signer",
-    "emergencyName": "Emergency contact (optional)",
-    "emergencyPhone": "Emergency phone (optional)",
-    "medical": "Medical notes: allergies, conditions, medication (optional)",
+    "emergencyName": "Emergency contact",
+    "emergencyPhone": "Emergency phone",
+    "medical": "Medical notes: allergies, conditions, medication",
     "accept": "I have read and accept this waiver.",
     "sign": "Sign waiver",
     "errorSigned": "This waiver was already signed.",
     "errorGeneric": "We could not save your signature. Please try again."
   },
+  "status": {
+    "retry": "Try again",
+    "whatsapp": "Message us on WhatsApp"
+  },
   "notFound": {
+    "label": "Error 404",
     "title": "Page not found",
+    "heading": "This path blew away with the wind",
     "body": "The page you are looking for does not exist or has moved.",
     "home": "Go to the home page",
     "tours": "See our tours"

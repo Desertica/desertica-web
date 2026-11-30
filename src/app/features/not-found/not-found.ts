@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, RESPONSE_INIT, inject } from '@angu
 import { RouterLink } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { I18nService } from '../../core/i18n/i18n';
+import { StatusPage } from '../../core/layout/status-page';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
 import { usePageMeta } from '../../core/seo/page-meta';
 
@@ -9,16 +10,14 @@ import { usePageMeta } from '../../core/seo/page-meta';
 @Component({
   selector: 'app-not-found',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslatePipe, HlmButton],
+  imports: [RouterLink, TranslatePipe, HlmButton, StatusPage],
   template: `
-    <section class="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
-      <h1 class="font-heading text-4xl">{{ 'notFound.title' | translate: i18n.locale() }}</h1>
-      <p class="text-muted-foreground mt-4">{{ 'notFound.body' | translate: i18n.locale() }}</p>
-      <div class="mt-8 flex flex-wrap justify-center gap-3">
-        <a hlmBtn routerLink="/">{{ 'notFound.home' | translate: i18n.locale() }}</a>
-        <a hlmBtn variant="outline" routerLink="/tours">{{ 'notFound.tours' | translate: i18n.locale() }}</a>
-      </div>
-    </section>
+    <app-status-page icon="lucideCompass" labelKey="notFound.label" titleKey="notFound.heading" bodyKey="notFound.body">
+      <a hlmBtn routerLink="/tours">{{ 'notFound.tours' | translate: i18n.locale() }}</a>
+      <a hlmBtn variant="outline" routerLink="/">{{
+        'notFound.home' | translate: i18n.locale()
+      }}</a>
+    </app-status-page>
   `,
 })
 export class NotFound {

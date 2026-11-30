@@ -1,3 +1,6 @@
+import { CatalogService } from '../../core/catalog/catalog';
+import { RecentTours } from '../../core/catalog/recent-tours';
+import { tourPath } from '../../core/catalog/tours';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideSpartanHlm } from '@spartan-ng/helm/utils';
@@ -64,6 +67,23 @@ describe('Cart page', () => {
     expect(el.querySelector('#cart-empty')).not.toBeNull();
   });
 
+  it('offers a way on from the empty cart: browse tours and four featured tours', async () => {
+    const { el } = await mount([]);
+    expect([...el.querySelectorAll('#cart-empty a')].map((a) => a.getAttribute('href'))).toEqual(['/tours']);
+    expect(el.querySelectorAll('#cart-suggestions app-tour-card').length).toBe(4);
+  });
+
+  it('suggests the tours already viewed before the featured ones', async () => {
+    const [first, second] = TestBed.inject(CatalogService).tours();
+    TestBed.inject(RecentTours).add(second!.id);
+    TestBed.inject(RecentTours).add(first!.id);
+    const { el } = await mount([]);
+    const links = [...el.querySelectorAll('#cart-suggestions a')].map((a) => a.getAttribute('href'));
+    expect(links.slice(0, 2)).toEqual([tourPath(first!.id), tourPath(second!.id)]);
+    expect(new Set(links).size).toBe(4);
+    localStorage.clear();
+  });
+
   it('holds the seats and goes to checkout when the price has not changed, keeping the item in the cart', async () => {
     const { fixture, cart, el } = await mount([selection()]);
     await click(fixture, el, /Continue to checkout|Continuar al pago/i);
@@ -90,6 +110,20 @@ describe('Cart page', () => {
 
     expect(el.querySelector('[role=alert]')?.textContent).toMatch(/no longer available|ya no está disponible/);
     expect(mock.calls.some((call) => call.path === '/public/holds')).toBe(false);
+  });
+
+  it('shows the photo, format and language, and changes the party with a new quote', async () => {
+    const { fixture, cart, el } = await mount([selection()], { 'POST /public/quotes': () => ({ body: { ...QUOTE, totalCents: 23700 } }) });
+
+    expect(el.querySelector('li img')).not.toBeNull();
+    expect(el.textContent).toContain('Group · Español');
+    expect(el.querySelector('a[href$="/tours/dune-buggy"]')).not.toBeNull();
+    const more = [...el.querySelectorAll('button')].find((b) => /More people/.test(b.getAttribute('aria-label') ?? '')) as HTMLButtonElement;
+    more.click();
+    await settle(fixture);
+
+    expect(mock.calls.find((call) => call.path === '/public/quotes')?.body).toMatchObject({ adults: 3, children: 0 });
+    expect(cart.items()[0]).toMatchObject({ adults: 3, quote: { totalCents: 23700 } });
   });
 
   it('offers one reserve button per tour and no single pay button when there are several', async () => {

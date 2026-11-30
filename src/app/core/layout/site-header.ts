@@ -2,7 +2,13 @@ import { ScrollStrategy, ScrollStrategyOptions } from '@angular/cdk/overlay';
 import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronDown, lucideMenu, lucideMoon, lucideShoppingCart, lucideSun } from '@ng-icons/lucide';
+import {
+  lucideChevronDown,
+  lucideMenu,
+  lucideMoon,
+  lucideShoppingCart,
+  lucideSun,
+} from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNavigationMenuImports } from '@spartan-ng/helm/navigation-menu';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
@@ -35,9 +41,13 @@ import { isNavGroup, navItemTrack } from './primary-nav';
     PlanTripHover,
     BrandMark,
   ],
-  providers: [provideIcons({ lucideChevronDown, lucideMenu, lucideMoon, lucideShoppingCart, lucideSun })],
+  providers: [
+    provideIcons({ lucideChevronDown, lucideMenu, lucideMoon, lucideShoppingCart, lucideSun }),
+  ],
   template: `
-    <header class="border-border/60 bg-background/90 fixed inset-x-0 top-0 z-40 border-b backdrop-blur-md">
+    <header
+      class="border-border/60 bg-background/90 fixed inset-x-0 top-0 z-40 border-b backdrop-blur-md"
+    >
       <div
         class="mx-auto flex min-h-14 items-center justify-between gap-3 px-4 sm:min-h-16 sm:px-6 lg:min-h-20 lg:px-6 xl:px-10"
       >
@@ -46,7 +56,7 @@ import { isNavGroup, navItemTrack } from './primary-nav';
           class="text-foreground flex min-w-0 items-center gap-2 font-heading text-lg tracking-tight sm:gap-2.5 sm:text-xl"
         >
           <app-brand-mark />
-          Desértica
+          <span class="sr-only">Desértica</span>
         </a>
 
         <div class="flex min-w-0 items-center gap-1.5 sm:gap-2 lg:gap-1 xl:gap-4">
@@ -149,6 +159,7 @@ import { isNavGroup, navItemTrack } from './primary-nav';
                   } @else {
                     <a
                       hlmNavigationMenuLink
+                      class="data-[active=true]:text-tierra relative after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-tierra after:opacity-0 data-[active=true]:bg-transparent data-[active=true]:after:opacity-100"
                       [routerLink]="item.path"
                       routerLinkActive
                       #rla="routerLinkActive"
@@ -206,6 +217,10 @@ import { isNavGroup, navItemTrack } from './primary-nav';
                 class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-4 pb-6"
                 [attr.aria-label]="'nav.primary' | translate: i18n.locale()"
               >
+                <div class="mb-4 flex flex-col">
+                  <div class="flex items-center"><app-locale-switcher size="lg" /></div>
+                  <div class="flex items-center"><app-currency-switcher size="lg" /></div>
+                </div>
                 <a
                   hlmBtn
                   appPlanTripHover
@@ -219,7 +234,8 @@ import { isNavGroup, navItemTrack } from './primary-nav';
                   @if (!isGroup(item)) {
                     <a
                       [routerLink]="item.path"
-                      routerLinkActive="bg-muted text-foreground"
+                      routerLinkActive="text-tierra hover:text-tierra underline decoration-2 underline-offset-8"
+                      ariaCurrentWhenActive="page"
                       class="text-muted-foreground hover:bg-muted hover:text-foreground rounded-3xl px-3 py-2 text-sm font-medium transition-colors"
                       (click)="closeMobileNav(mobileNav)"
                     >
@@ -287,16 +303,14 @@ import { isNavGroup, navItemTrack } from './primary-nav';
                     </div>
                   }
                 }
-                <div class="mt-4 flex items-center gap-1">
-                  <app-locale-switcher />
-                  <app-currency-switcher />
-                </div>
               </nav>
             </hlm-sheet-content>
           </hlm-sheet>
 
-          <span class="hidden lg:contents">
+          <!-- Stacked between lg and xl: side by side they do not fit the row there. -->
+          <span class="hidden shrink-0 lg:flex lg:flex-col lg:items-center xl:flex-row xl:gap-2">
             <app-locale-switcher />
+            <span class="bg-border hidden h-4 w-px xl:block" aria-hidden="true"></span>
             <app-currency-switcher />
           </span>
 

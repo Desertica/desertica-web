@@ -46,7 +46,13 @@ const POPULATE: Readonly<Record<string, Record<string, string>>> = {
     'populate[poster]': 'true',
   },
   pages: { 'populate[heroImage]': 'true' },
-  'blog-posts': { 'populate[cover]': 'true' },
+  'blog-posts': {
+    'populate[cover]': 'true',
+    'populate[section][fields][0]': 'slug',
+    'populate[author][populate][0]': 'photo',
+    'populate[tours][fields][0]': 'slug',
+    'populate[practical]': 'true',
+  },
   products: { 'populate[image]': 'true', 'populate[gallery]': 'true' },
   'site-setting': { 'populate[shareImage]': 'true', 'populate[placeholderImage]': 'true' },
   'theme-setting': { 'populate[light]': 'true', 'populate[dark]': 'true' },
@@ -150,7 +156,11 @@ export class CmsApi {
     return base ? this.fetchSnapshot(base, options, true).catch(() => null) : Promise.resolve(null);
   }
 
-  private async fetchSnapshot(base: string, options: MapOptions, draft = false): Promise<CmsSnapshot | null> {
+  private async fetchSnapshot(
+    base: string,
+    options: MapOptions,
+    draft = false,
+  ): Promise<CmsSnapshot | null> {
     const status: Record<string, string> = draft ? { status: 'draft' } : {};
     const [
       destinations,
@@ -159,6 +169,7 @@ export class CmsApi {
       mediaSlots,
       pages,
       posts,
+      blogSections,
       products,
       site,
       theme,
@@ -166,19 +177,20 @@ export class CmsApi {
       booking,
       navigation,
     ] = await Promise.all([
-        this.collection(base, 'destinations', { sort: 'order:asc', ...status }),
-        this.collection(base, 'tours', { sort: 'order:asc', ...status }),
-        this.collection(base, 'translations', { sort: 'key:asc' }),
-        this.collection(base, 'media-slots'),
-        this.collection(base, 'pages', status),
-        this.collection(base, 'blog-posts', { sort: 'publishedDate:desc', ...status }),
-        this.collection(base, 'products', { sort: 'order:asc', ...status }),
-        this.single(base, 'site-setting'),
-        this.single(base, 'theme-setting'),
-        this.single(base, 'form-setting'),
-        this.singleByLocale(base, 'booking-setting'),
-        this.singleByLocale(base, 'navigation'),
-      ]);
+      this.collection(base, 'destinations', { sort: 'order:asc', ...status }),
+      this.collection(base, 'tours', { sort: 'order:asc', ...status }),
+      this.collection(base, 'translations', { sort: 'key:asc' }),
+      this.collection(base, 'media-slots'),
+      this.collection(base, 'pages', status),
+      this.collection(base, 'blog-posts', { sort: 'publishedDate:desc', ...status }),
+      this.collection(base, 'blog-categories', { sort: 'order:asc' }),
+      this.collection(base, 'products', { sort: 'order:asc', ...status }),
+      this.single(base, 'site-setting'),
+      this.single(base, 'theme-setting'),
+      this.single(base, 'form-setting'),
+      this.singleByLocale(base, 'booking-setting'),
+      this.singleByLocale(base, 'navigation'),
+    ]);
 
     const raw: CmsRaw = {
       destinations,
@@ -187,6 +199,7 @@ export class CmsApi {
       mediaSlots,
       pages,
       posts,
+      blogSections,
       products,
       site,
       theme,
@@ -269,10 +282,7 @@ export class CmsApi {
   }
 
   /** A localized single type: one entry per language, or `undefined` when the CMS lacks it. */
-  private async singleByLocale(
-    base: string,
-    path: string,
-  ): Promise<RawSingleByLocale | undefined> {
+  private async singleByLocale(base: string, path: string): Promise<RawSingleByLocale | undefined> {
     const entries = await Promise.all(LOCALES.map((locale) => this.single(base, path, locale)));
     if (entries.includes(undefined)) {
       return undefined;
@@ -290,7 +300,11 @@ export class CmsApi {
     return firstValueFrom(
       this.http
         // The browser gets the mapped snapshot in TransferState; copying the raw Strapi responses too added ~250 kB to every page.
-        .get<T>(`${base}/api/${path}`, { params: new HttpParams({ fromObject: query }), headers, transferCache: false })
+        .get<T>(`${base}/api/${path}`, {
+          params: new HttpParams({ fromObject: query }),
+          headers,
+          transferCache: false,
+        })
         .pipe(timeout({ first: this.config.timeoutMs })),
     );
   }

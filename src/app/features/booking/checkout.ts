@@ -18,26 +18,42 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmRadioGroupImports } from '@spartan-ng/helm/radio-group';
+import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmTextarea } from '@spartan-ng/helm/textarea';
 import { AnalyticsService, centsToMajor } from '../../core/analytics/analytics';
 import { tourItem } from '../../core/analytics/items';
 import { AttributionService } from '../../core/analytics/attribution';
 import { ConsentService } from '../../core/analytics/consent';
-import { BookingApi, type CreatePublicBooking, type LegalDocument } from '../../core/api/booking-api';
+import { BookingApi, type CreatePublicBooking, type LegalDocument, type PayTarget, type PublicBooking } from '../../core/api/booking-api';
+import { PurchaseTracker } from '../../core/analytics/purchase';
+import { PUBLIC_CONFIG } from '../../core/config/public-config';
+import { CulqiLoader } from '../../core/payments/culqi-loader';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronDown, lucideLock } from '@ng-icons/lucide';
+import { PaymentStep, type PaymentOutcome } from '../payment/payment-step';
+import { CheckoutSummary, amountToday } from './checkout-summary';
 import { CartService } from '../../core/booking/cart';
-import { BookingFlow } from '../../core/booking/booking-flow';
-import { clock, formatMoney, limaDateLong, limaTime } from '../../core/booking/format';
+import { BookingFlow, type BookingSelection } from '../../core/booking/booking-flow';
+import { CancellationNote } from './cancellation-note';
+import { clock, depositText, formatMoney, limaDateLong, limaTime } from '../../core/booking/format';
 import { CatalogService } from '../../core/catalog/catalog';
 import { TourPrices } from '../../core/catalog/tour-prices';
-import { DEFAULT_PHONE_COUNTRY, phoneCountries } from '../contact/phone';
+import type { CountryCode } from 'libphonenumber-js/min';
+import { applyPhoneInput, DEFAULT_PHONE_COUNTRY, isValidWhatsapp, type PhoneCountry, phoneCountries, toE164 } from '../contact/phone';
+import { PhoneCountryPicker } from '../contact/phone-country';
 import { type IdDocType, billingDocTypes, isValidIdDocument } from '../../core/forms/id-document';
+import { RequiredNote } from '../../core/forms/required-note';
 import { Turnstile } from '../../core/forms/turnstile';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
@@ -48,7 +64,7 @@ const LEGAL_KINDS: readonly LegalKind[] = ['TERMS', 'PRIVACY', 'CANCELLATION'];
 const LEGAL_PATH: Record<LegalKind, string> = {
   TERMS: '/terms',
   PRIVACY: '/privacy',
-  CANCELLATION: '/terms',
+  CANCELLATION: '/cancellation',
 };
 
 const text = (max: number, required = true) =>
@@ -76,65 +92,93 @@ function billingValidator(group: AbstractControl): ValidationErrors | null {
   return Object.keys(errors).length ? errors : null;
 }
 
+/** The booking this checkout created, kept so the summary and the pay button work after the hold is gone. */
+type Booked = { booking: PublicBooking; accessToken: string; selection: BookingSelection; kind: 'FULL' | 'DEPOSIT' };
+
 /**
  * Checkout (booking engine only): countdown on the seat hold, customer, passengers, billing
- * document, the legal documents with the versions the API publishes, and the booking itself. Payment
- * is the next step (`CheckoutPayment`).
+ * document, the legal documents with the versions the API publishes, and the payment. "Pay $X"
+ * creates the booking and opens Culqi on this same page; if the payment fails or the window is
+ * closed, the data stays and the same button tries again. `/checkout/payment/:ref` remains for
+ * links and reloads.
  */
 @Component({
   selector: 'app-checkout',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CancellationNote,
     ReactiveFormsModule,
     RouterLink,
     TranslatePipe,
     HlmButton,
     HlmCardImports,
+    HlmCheckbox,
+    HlmComboboxImports,
     HlmFieldImports,
     HlmInput,
+    HlmInputGroupImports,
     HlmLabel,
     HlmTextarea,
     HlmRadioGroupImports,
+    HlmSelectImports,
+    PhoneCountryPicker,
+    RequiredNote,
     Turnstile,
+    NgIcon,
+    PaymentStep,
+    CheckoutSummary,
   ],
+  providers: [provideIcons({ lucideChevronDown, lucideLock })],
   template: `
-    <section class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-12 sm:px-6">
-      <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
-
-      @if (!flow.selection() || !flow.hold()) {
-        <p id="checkout-empty">{{ 'checkout.empty' | translate: i18n.locale() }}</p>
-        <a hlmBtn routerLink="/tours" class="w-fit">{{ 'nav.tours' | translate: i18n.locale() }}</a>
+    <section class="mx-auto max-w-6xl px-4 pt-6 pb-44 sm:px-6 lg:pt-10 lg:pb-16">
+      @if (!summary() || (!flow.hold() && !booked())) {
+        <div class="mx-auto flex max-w-3xl flex-col gap-6">
+          <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
+          @if (unpaid(); as reference) {
+            <p id="checkout-unpaid">{{ 'checkout.unpaid' | translate: i18n.locale() }} <strong>{{ reference }}</strong></p>
+            <a hlmBtn class="w-fit" [routerLink]="['/checkout/payment', reference]">{{ 'checkout.unpaidPay' | translate: i18n.locale() }}</a>
+          } @else {
+            <p id="checkout-empty">{{ 'checkout.empty' | translate: i18n.locale() }}</p>
+            <a hlmBtn routerLink="/tours" class="w-fit">{{ 'nav.tours' | translate: i18n.locale() }}</a>
+          }
+        </div>
       } @else {
-        @let selection = flow.selection()!;
-        <section hlmCard>
-          <div hlmCardContent class="flex flex-col gap-2 text-sm">
-            <p class="font-medium" id="checkout-tour">{{ tourTitle() }}</p>
-            <p>{{ date() }} · {{ time() }}</p>
-            @if (selection.meetingPoint) {
-              <p class="text-muted-foreground">{{ selection.meetingPoint }}</p>
-            }
-            <p>
-              {{ selection.adults }} {{ 'tour.adults' | translate: i18n.locale() }}
-              @if (selection.children) {
-                · {{ selection.children }} {{ 'tour.children' | translate: i18n.locale() }}
+        @let selection = summary()!;
+        <!-- Phones: the summary folds into a bar under the header; desktop has it in the right column. -->
+        <details class="bg-background border-border sticky top-[var(--header-h)] z-30 -mx-4 -mt-6 mb-6 border-b px-4 py-3 sm:-mx-6 sm:px-6 lg:hidden" id="checkout-summary-bar">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <span class="flex min-w-0 flex-col">
+              <span class="truncate text-sm font-medium">{{ tourTitle() }}</span>
+              <span class="text-muted-foreground inline-flex items-center gap-1 text-xs">
+                {{ 'checkout.summary.details' | translate: i18n.locale() }}
+                <ng-icon name="lucideChevronDown" class="in-[details[open]]:rotate-180" aria-hidden="true" />
+              </span>
+            </span>
+            <span class="flex shrink-0 flex-col items-end">
+              <span class="font-medium tabular-nums">{{ money(today()) }}</span>
+              @if (!booked()) {
+                <span class="text-muted-foreground text-xs tabular-nums" aria-hidden="true">{{ countdown() }}</span>
               }
-            </p>
-            <p class="font-medium">
-              {{ 'booking.total' | translate: i18n.locale() }}:
-              <span id="checkout-total">{{ money(selection.quote.totalCents) }}</span>
-            </p>
-            <p
-              id="checkout-timer"
-              role="timer"
-              [class]="flow.secondsLeft() <= 60 ? 'text-destructive font-medium' : 'text-muted-foreground'"
-            >
-              {{ 'checkout.holdLeft' | translate: i18n.locale() }}
-              {{ countdown() }}
-            </p>
-          </div>
-        </section>
+            </span>
+          </summary>
+          <app-checkout-summary class="pt-4" [selection]="selection" [kind]="kind()" />
+        </details>
 
-        @if (flow.expired()) {
+        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-10">
+          <div class="flex min-w-0 flex-col gap-6">
+            <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
+            @if (!booked()) {
+              <p
+                id="checkout-timer"
+                role="timer"
+                [class]="flow.secondsLeft() <= 60 ? 'text-destructive text-sm font-medium' : 'text-muted-foreground text-sm'"
+              >
+                {{ 'checkout.holdLeft' | translate: i18n.locale() }}
+                {{ countdown() }}
+              </p>
+            }
+
+        @if (flow.expired() && !booked()) {
           <div role="alert" class="flex flex-col gap-3" id="checkout-expired">
             <p class="text-destructive">{{ 'checkout.expired' | translate: i18n.locale() }}</p>
             <button hlmBtn type="button" class="w-fit" (click)="startOver()">
@@ -142,42 +186,68 @@ function billingValidator(group: AbstractControl): ValidationErrors | null {
             </button>
           </div>
         } @else {
+          @if (!paid()) {
           <form class="flex flex-col gap-8" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <app-required-note />
             <fieldset hlmFieldSet [formGroup]="form.controls.customer">
               <legend hlmFieldLegend>{{ 'checkout.customer' | translate: i18n.locale() }}</legend>
               <div class="grid gap-4 sm:grid-cols-2">
                 <div hlmField>
-                  <label hlmFieldLabel for="c-first">{{ 'checkout.firstName' | translate: i18n.locale() }}</label>
-                  <input hlmInput id="c-first" formControlName="firstName" autocomplete="given-name" maxlength="80" />
+                  <label hlmFieldLabel for="c-first">{{ 'checkout.firstName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                  <input hlmInput id="c-first" required formControlName="firstName" autocomplete="given-name" maxlength="80" />
                   @if (invalid(form.controls.customer.controls.firstName)) {
                     <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
                   }
                 </div>
                 <div hlmField>
-                  <label hlmFieldLabel for="c-last">{{ 'checkout.lastName' | translate: i18n.locale() }}</label>
-                  <input hlmInput id="c-last" formControlName="lastName" autocomplete="family-name" maxlength="80" />
+                  <label hlmFieldLabel for="c-last">{{ 'checkout.lastName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                  <input hlmInput id="c-last" required formControlName="lastName" autocomplete="family-name" maxlength="80" />
                   @if (invalid(form.controls.customer.controls.lastName)) {
                     <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
                   }
                 </div>
                 <div hlmField>
-                  <label hlmFieldLabel for="c-email">{{ 'checkout.email' | translate: i18n.locale() }}</label>
-                  <input hlmInput id="c-email" type="email" formControlName="email" autocomplete="email" maxlength="254" />
+                  <label hlmFieldLabel for="c-email">{{ 'checkout.email' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                  <input hlmInput id="c-email" required type="email" formControlName="email" autocomplete="email" maxlength="254" />
                   @if (invalid(form.controls.customer.controls.email)) {
                     <hlm-field-error [forceShow]="true">{{ 'checkout.errorEmail' | translate: i18n.locale() }}</hlm-field-error>
                   }
                 </div>
-                <div hlmField>
+                <div hlmField class="min-w-0">
                   <label hlmFieldLabel for="c-phone">{{ 'checkout.phone' | translate: i18n.locale() }}</label>
-                  <input hlmInput id="c-phone" type="tel" formControlName="phone" autocomplete="tel" maxlength="32" />
+                  <div hlmInputGroup class="min-w-0">
+                    <hlm-input-group-addon class="ps-1">
+                      <app-phone-country buttonId="c-phone-country" [country]="phoneCountry()" (countryChange)="onPhoneCountry($event)" />
+                    </hlm-input-group-addon>
+                    <input
+                      hlmInputGroupInput
+                      id="c-phone"
+                      type="tel"
+                      inputmode="tel"
+                      autocomplete="tel"
+                      maxlength="32"
+                      [attr.placeholder]="'contact.whatsappPlaceholder' | translate: i18n.locale()"
+                      formControlName="phone"
+                      (input)="onPhoneInput()"
+                    />
+                  </div>
+                  @if (invalid(form.controls.customer.controls.phone)) {
+                    <hlm-field-error [forceShow]="true">{{ 'complaints.phoneError' | translate: i18n.locale() }}</hlm-field-error>
+                  }
                 </div>
                 <div hlmField class="sm:col-span-2">
-                  <label hlmFieldLabel for="c-country">{{ 'checkout.country' | translate: i18n.locale() }}</label>
-                  <select hlmInput id="c-country" formControlName="country" autocomplete="country">
-                    @for (country of countries(); track country.code) {
-                      <option [value]="country.code">{{ country.label }}</option>
-                    }
-                  </select>
+                  <label hlmFieldLabel for="c-country">{{ 'checkout.country' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                  <hlm-combobox [value]="customerCountry()" [itemToString]="countryLabel" [isItemEqualToValue]="sameCountry" (valueChange)="onCountry($event)">
+                    <hlm-combobox-input inputId="c-country" [triggerAriaLabel]="'checkout.country' | translate: i18n.locale()" />
+                    <hlm-combobox-content *hlmComboboxPortal>
+                      <hlm-combobox-empty>{{ 'contact.noCountry' | translate: i18n.locale() }}</hlm-combobox-empty>
+                      <div hlmComboboxList class="max-h-60 overflow-y-auto overscroll-contain">
+                        @for (country of countries(); track country.code) {
+                          <hlm-combobox-item [value]="country">{{ country.label }}</hlm-combobox-item>
+                        }
+                      </div>
+                    </hlm-combobox-content>
+                  </hlm-combobox>
                 </div>
               </div>
             </fieldset>
@@ -188,15 +258,15 @@ function billingValidator(group: AbstractControl): ValidationErrors | null {
               @for (passenger of form.controls.passengers.controls; track $index) {
                 <div class="grid gap-4 sm:grid-cols-2" [formGroup]="passenger">
                   <div hlmField>
-                    <label hlmFieldLabel [for]="'p-first-' + $index">{{ 'checkout.passenger' | translate: i18n.locale() }} {{ $index + 1 }} · {{ 'checkout.firstName' | translate: i18n.locale() }}</label>
-                    <input hlmInput [id]="'p-first-' + $index" formControlName="firstName" maxlength="80" />
+                    <label hlmFieldLabel [for]="'p-first-' + $index">{{ 'checkout.passenger' | translate: i18n.locale() }} {{ $index + 1 }} · {{ 'checkout.firstName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                    <input hlmInput [id]="'p-first-' + $index" required formControlName="firstName" maxlength="80" />
                     @if (invalid(passenger.controls.firstName)) {
                       <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
                     }
                   </div>
                   <div hlmField>
-                    <label hlmFieldLabel [for]="'p-last-' + $index">{{ 'checkout.passenger' | translate: i18n.locale() }} {{ $index + 1 }} · {{ 'checkout.lastName' | translate: i18n.locale() }}</label>
-                    <input hlmInput [id]="'p-last-' + $index" formControlName="lastName" maxlength="80" />
+                    <label hlmFieldLabel [for]="'p-last-' + $index">{{ 'checkout.passenger' | translate: i18n.locale() }} {{ $index + 1 }} · {{ 'checkout.lastName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                    <input hlmInput [id]="'p-last-' + $index" required formControlName="lastName" maxlength="80" />
                     @if (invalid(passenger.controls.lastName)) {
                       <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
                     }
@@ -220,30 +290,35 @@ function billingValidator(group: AbstractControl): ValidationErrors | null {
               </hlm-radio-group>
               <div class="grid gap-4 sm:grid-cols-2">
                 <div hlmField>
-                  <label hlmFieldLabel for="b-type">{{ 'checkout.docType' | translate: i18n.locale() }}</label>
-                  <select hlmInput id="b-type" formControlName="idDocType">
-                    @for (type of docTypes(); track type) {
-                      <option [value]="type">{{ 'checkout.doc.' + type | translate: i18n.locale() }}</option>
-                    }
-                  </select>
+                  <label hlmFieldLabel for="b-type">{{ 'checkout.docType' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                  <hlm-select formControlName="idDocType" [itemToString]="docLabel">
+                    <hlm-select-trigger buttonId="b-type" class="w-full">
+                      <hlm-select-value />
+                    </hlm-select-trigger>
+                    <hlm-select-content *hlmSelectPortal>
+                      @for (type of docTypes(); track type) {
+                        <hlm-select-item [value]="type">{{ 'checkout.doc.' + type | translate: i18n.locale() }}</hlm-select-item>
+                      }
+                    </hlm-select-content>
+                  </hlm-select>
                 </div>
                 <div hlmField>
-                  <label hlmFieldLabel for="b-number">{{ 'checkout.docNumber' | translate: i18n.locale() }}</label>
-                  <input hlmInput id="b-number" formControlName="idDocNumber" maxlength="12" autocomplete="off" />
+                  <label hlmFieldLabel for="b-number">{{ 'checkout.docNumber' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                  <input hlmInput id="b-number" required formControlName="idDocNumber" maxlength="12" autocomplete="off" />
                   @if (submitted() && form.controls.billing.hasError('document')) {
                     <hlm-field-error [forceShow]="true">{{ 'checkout.errorDocument' | translate: i18n.locale() }}</hlm-field-error>
                   }
                 </div>
                 <div hlmField class="sm:col-span-2">
-                  <label hlmFieldLabel for="b-name">{{ 'checkout.billingName' | translate: i18n.locale() }}</label>
-                  <input hlmInput id="b-name" formControlName="name" maxlength="200" />
+                  <label hlmFieldLabel for="b-name">{{ 'checkout.billingName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                  <input hlmInput id="b-name" required formControlName="name" maxlength="200" />
                   @if (invalid(form.controls.billing.controls.name)) {
                     <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
                   }
                 </div>
                 <div hlmField class="sm:col-span-2">
-                  <label hlmFieldLabel for="b-address">{{ 'checkout.address' | translate: i18n.locale() }}</label>
-                  <input hlmInput id="b-address" formControlName="address" maxlength="200" autocomplete="street-address" />
+                  <label hlmFieldLabel for="b-address">{{ 'checkout.address' | translate: i18n.locale() }}@if (factura()) { <span class="text-tierra" aria-hidden="true">*</span>}</label>
+                  <input hlmInput id="b-address" [required]="factura()" formControlName="address" maxlength="200" autocomplete="street-address" />
                   @if (submitted() && form.controls.billing.hasError('address')) {
                     <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
                   }
@@ -253,15 +328,24 @@ function billingValidator(group: AbstractControl): ValidationErrors | null {
 
             <fieldset hlmFieldSet>
               <legend hlmFieldLegend>{{ 'checkout.payment' | translate: i18n.locale() }}</legend>
-              <hlm-radio-group class="w-full" name="paymentKind" [value]="form.controls.paymentKind.value" (valueChange)="onPaymentKind($event)">
-                <label hlmLabel class="flex items-center gap-3" for="k-full">
+              <hlm-radio-group class="grid w-full gap-3 sm:grid-cols-2" name="paymentKind" [value]="form.controls.paymentKind.value" (valueChange)="onPaymentKind($event)">
+                <label hlmLabel [class]="payOptionClass" for="k-full">
                   <hlm-radio value="FULL" inputId="k-full"><hlm-radio-indicator indicator /></hlm-radio>
-                  {{ 'tour.payFull' | translate: i18n.locale() }} · {{ money(selection.quote.totalCents) }}
+                  <span class="flex min-w-0 flex-col gap-0.5">
+                    <span>{{ 'tour.payFull' | translate: i18n.locale() }}</span>
+                    <span class="font-heading text-lg tabular-nums">{{ money(selection.quote.totalCents) }}</span>
+                  </span>
                 </label>
-                <label hlmLabel class="flex items-center gap-3" for="k-deposit">
-                  <hlm-radio value="DEPOSIT" inputId="k-deposit"><hlm-radio-indicator indicator /></hlm-radio>
-                  {{ 'checkout.payDeposit' | translate: i18n.locale() }} · {{ money(selection.quote.depositCents) }}
-                </label>
+                @if (selection.quote.depositCents > 0) {
+                  <label hlmLabel [class]="payOptionClass" for="k-deposit">
+                    <hlm-radio value="DEPOSIT" inputId="k-deposit"><hlm-radio-indicator indicator /></hlm-radio>
+                    <span class="flex min-w-0 flex-col gap-0.5">
+                      <span>{{ depositLine('booking.depositTitle', selection.quote) }}</span>
+                      <span class="font-heading text-lg tabular-nums">{{ money(selection.quote.depositCents) }}</span>
+                      <span class="text-muted-foreground text-xs">{{ depositLine('booking.depositRest', selection.quote) }}</span>
+                    </span>
+                  </label>
+                }
               </hlm-radio-group>
             </fieldset>
 
@@ -275,33 +359,23 @@ function billingValidator(group: AbstractControl): ValidationErrors | null {
               @if (legalFailed()) {
                 <p class="text-destructive text-sm" role="alert" id="checkout-legal-error">{{ 'checkout.legalError' | translate: i18n.locale() }}</p>
               }
-              @if (selection.quote.cancellationTiers?.length) {
-                <ul class="text-muted-foreground list-disc ps-5 text-sm" id="checkout-tiers">
-                  @for (tier of selection.quote.cancellationTiers; track tier.hoursBefore) {
-                    <li>{{ tierLabel(tier.hoursBefore ?? 0, tier.refundPercent ?? 0) }}</li>
-                  }
-                </ul>
-              }
+              <app-cancellation-note id="checkout-cancellation" />
               @for (kind of legalKinds; track kind) {
+                @let sentence = acceptSentence(kind);
                 <label class="flex items-start gap-3 text-sm" [for]="'accept-' + kind">
-                  <input
-                    type="checkbox"
-                    class="border-input accent-primary mt-0.5 size-5 shrink-0 rounded-sm border"
-                    [id]="'accept-' + kind"
-                    [formControl]="form.controls.accept.controls[kind]"
-                  />
+                  <hlm-checkbox class="mt-0.5" required [inputId]="'accept-' + kind" [formControl]="form.controls.accept.controls[kind]" />
                   <span>
-                    {{ 'checkout.accept' | translate: i18n.locale() }}
-                    <a [routerLink]="legalPath[kind]" target="_blank" class="underline underline-offset-4">{{ 'checkout.legalDoc.' + kind | translate: i18n.locale() }}</a>
-                    @if (legal()[kind]; as document) {
-                      <span class="text-muted-foreground">({{ 'checkout.version' | translate: i18n.locale() }} {{ document.version }})</span>
-                    }
+                    {{ sentence.before }}<a [routerLink]="legalPath[kind]" target="_blank" class="underline underline-offset-4 focus-visible:underline">{{ sentence.link }}</a>{{ sentence.after }}
+                    <span class="text-tierra" aria-hidden="true">*</span>
                   </span>
                 </label>
                 @if (invalid(form.controls.accept.controls[kind])) {
                   <hlm-field-error [forceShow]="true">{{ 'checkout.errorAccept' | translate: i18n.locale() }}</hlm-field-error>
                 }
               }
+              <p class="text-muted-foreground text-sm">
+                <a routerLink="/complaints" class="underline underline-offset-4 focus-visible:underline">{{ 'checkout.complaints' | translate: i18n.locale() }}</a>
+              </p>
             </fieldset>
 
             <app-turnstile (tokenChange)="token.set($event)" />
@@ -309,24 +383,49 @@ function billingValidator(group: AbstractControl): ValidationErrors | null {
               <p class="text-destructive text-sm" role="alert">{{ 'contact.captchaError' | translate: i18n.locale() }}</p>
             }
 
-            <p class="text-muted-foreground text-sm">
-              <a routerLink="/complaints" class="underline underline-offset-4">{{ 'checkout.complaints' | translate: i18n.locale() }}</a>
-            </p>
-
             @if (error(); as key) {
               <p class="text-destructive text-sm" role="alert" id="checkout-error">{{ key | translate: i18n.locale() }}</p>
             }
 
-            <div class="flex flex-wrap gap-3">
-              <button hlmBtn type="submit" size="lg" id="checkout-submit" [disabled]="sending()">
-                {{ (sending() ? 'checkout.sending' : 'checkout.submit') | translate: i18n.locale() }}
+            <!-- Phones: the pay button stays at the bottom of the screen. -->
+            <div class="bg-background/95 border-border fixed inset-x-0 bottom-0 z-30 flex flex-col gap-1.5 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+              <button hlmBtn type="submit" size="lg" id="checkout-submit" class="w-full lg:w-auto lg:self-start" [disabled]="payDisabled()">
+                {{ submitLabel() }}
               </button>
-              <button hlmBtn type="button" variant="outline" size="lg" (click)="startOver()">
-                {{ 'checkout.chooseAgain' | translate: i18n.locale() }}
-              </button>
+              <p class="text-muted-foreground inline-flex items-center gap-1.5 text-xs" id="checkout-bank-note">
+                <ng-icon name="lucideLock" class="text-tierra shrink-0" aria-hidden="true" />
+                {{ 'checkout.bankNote' | translate: i18n.locale() }}
+              </p>
             </div>
           </form>
+          }
+
+          @if (booked(); as current) {
+            <app-payment-step
+              [target]="payTarget()!"
+              [currency]="current.booking.currency"
+              [options]="current.booking.paymentOptions"
+              [amounts]="payAmounts()"
+              [reference]="current.booking.reference"
+              [preset]="current.kind"
+              [autoStart]="true"
+              (settled)="onSettled($event)"
+            />
+            <a hlmBtn variant="outline" class="w-fit" id="checkout-view-booking" [routerLink]="['/booking', current.booking.reference]">
+              {{ 'payment.viewBooking' | translate: i18n.locale() }}
+            </a>
+          } @else {
+            <button hlmBtn type="button" variant="outline" class="w-fit" (click)="startOver()">
+              {{ 'checkout.chooseAgain' | translate: i18n.locale() }}
+            </button>
+          }
         }
+          </div>
+
+          <aside class="hidden lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:block">
+            <app-checkout-summary [selection]="selection" [kind]="kind()" [primary]="true" />
+          </aside>
+        </div>
       }
     </section>
   `,
@@ -341,6 +440,10 @@ export class Checkout {
   private readonly consent = inject(ConsentService);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly turnstile = viewChild(Turnstile);
+  private readonly paymentStep = viewChild(PaymentStep);
+  private readonly purchases = inject(PurchaseTracker);
+  private readonly culqiLoader = inject(CulqiLoader);
+  private readonly culqiKey = inject(PUBLIC_CONFIG).culqiPublicKey;
   /** Re-sent when a submission is retried after a network failure, so the API does not double-book. */
   private idempotencyKey: string | null = null;
 
@@ -357,13 +460,18 @@ export class Checkout {
   protected readonly token = signal<string | null>(null);
   protected readonly turnstileRequired = computed(() => this.turnstile()?.enabled === true);
   protected readonly countries = computed(() => phoneCountries(this.i18n.locale()));
+  protected readonly phoneCountry = signal<CountryCode>(DEFAULT_PHONE_COUNTRY);
+  protected readonly docLabel = (type: string): string => this.i18n.t(`checkout.doc.${type}`);
+  protected readonly countryLabel = (item: PhoneCountry | null | undefined): string => item?.label ?? '';
+  protected readonly sameCountry = (item: PhoneCountry | null | undefined, selected: PhoneCountry | null | undefined): boolean =>
+    item?.code === selected?.code;
 
   protected readonly form = new FormGroup({
     customer: new FormGroup({
       firstName: text(80),
       lastName: text(80),
       email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(254)] }),
-      phone: text(32, false),
+      phone: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(32), (control) => this.validatePhone(control)] }),
       country: new FormControl<string>(DEFAULT_PHONE_COUNTRY, { nonNullable: true }),
     }),
     passengers: new FormArray<ReturnType<typeof personGroup>>([]),
@@ -387,8 +495,43 @@ export class Checkout {
   });
 
   protected readonly docTypes = signal<readonly IdDocType[]>(billingDocTypes('BOLETA'));
+  protected readonly payOptionClass =
+    'border-transparent bg-input/50 hover:bg-input/80 flex w-full cursor-pointer items-center gap-3 rounded-3xl border px-4 py-3.5 [&:has([data-checked=true])]:border-primary';
+
+  protected readonly booked = signal<Booked | null>(null);
+  protected readonly paid = signal(false);
+  protected readonly unpaid = signal<string | null>(null);
+  protected readonly kind = toSignal(this.form.controls.paymentKind.valueChanges, { initialValue: this.form.controls.paymentKind.value });
+  /** The selection on screen: the held one, or the one already booked. */
+  protected readonly summary = computed(() => this.booked()?.selection ?? this.flow.selection());
+  protected readonly today = computed(() => {
+    const selection = this.summary();
+    return selection ? amountToday(selection, this.booked()?.kind ?? this.kind()) : 0;
+  });
+  protected readonly payTarget = computed<PayTarget | null>(() => {
+    const booked = this.booked();
+    return booked ? { type: 'booking', reference: booked.booking.reference, accessToken: booked.accessToken } : null;
+  });
+  protected readonly payAmounts = computed(() => {
+    const booking = this.booked()?.booking;
+    return booking ? { FULL: booking.totalCents, DEPOSIT: booking.depositCents ?? undefined, BALANCE: booking.pendingCents } : {};
+  });
+  protected readonly payDisabled = computed(() => {
+    const step = this.paymentStep();
+    return this.sending() || (this.booked() !== null && (!step?.canContinue() || step.active()));
+  });
+  /** "Pay $90", or "Pay $27 now" with the deposit. */
+  protected readonly submitLabel = computed(() => {
+    if (this.sending() || this.paymentStep()?.active()) {
+      return this.i18n.t('checkout.sending');
+    }
+
+    const deposit = this.today() !== this.summary()?.quote.totalCents;
+    return this.i18n.t(deposit ? 'checkout.payNow' : 'checkout.pay').replace('{amount}', this.money(this.today()));
+  });
+
   protected readonly tourTitle = computed(() => {
-    const slug = this.flow.selection()?.tourSlug;
+    const slug = this.summary()?.tourSlug;
     const tour = slug ? this.catalog.tourById(slug) : undefined;
     return tour ? this.i18n.t(tour.titleKey) : (slug ?? '');
   });
@@ -401,17 +544,29 @@ export class Checkout {
     return at ? limaTime(at, this.i18n.locale()) : '';
   });
   protected readonly countdown = computed(() => clock(this.flow.secondsLeft()));
+  private readonly customerValue = toSignal(this.form.controls.customer.valueChanges, { initialValue: this.form.controls.customer.getRawValue() });
+  protected readonly customerCountry = computed(() => {
+    const code = this.customerValue().country;
+    return this.countries().find((item) => item.code === code) ?? null;
+  });
 
   constructor() {
     usePageMeta(() => ({ title: this.i18n.t('checkout.title'), noindex: true }));
 
     afterNextRender(() => {
       this.flow.restore();
+      this.unpaid.set(this.flow.unpaid());
       const selection = this.flow.selection();
       if (!selection) {
         return;
       }
 
+      // Load the gateway while the visitor types, so "Pay" opens it at once.
+      if (this.culqiKey) {
+        this.culqiLoader.load().catch(() => undefined);
+      }
+
+      this.form.controls.paymentKind.setValue(selection.paymentKind ?? 'FULL');
       const party = selection.adults + selection.children;
       while (this.form.controls.passengers.length < party) {
         this.form.controls.passengers.push(personGroup());
@@ -434,19 +589,56 @@ export class Checkout {
     });
   }
 
+  /** A factura needs an address; a boleta does not. */
+  protected factura(): boolean {
+    return this.form.controls.billing.controls.docType.value === 'FACTURA';
+  }
+
   protected invalid(control: AbstractControl): boolean {
     return control.invalid && (control.touched || this.submitted());
   }
 
   protected money(cents: number): string {
-    return formatMoney(cents, this.flow.selection()?.currency ?? 'USD', this.i18n.locale());
+    return formatMoney(cents, this.summary()?.currency ?? 'USD', this.i18n.locale());
   }
 
-  protected tierLabel(hours: number, percent: number): string {
-    return this.i18n
-      .t('checkout.tier')
-      .replace('{hours}', String(hours))
-      .replace('{percent}', String(percent));
+  /** A deposit sentence (`booking.depositTitle`, `booking.depositRest`) with its percent and amounts. */
+  protected depositLine(key: string, quote: { totalCents: number; depositCents: number }): string {
+    return depositText(this.i18n.t(key), quote.totalCents, quote.depositCents, (cents) => this.money(cents));
+  }
+
+  /** The whole sentence is one key per document; the part in brackets becomes the link. */
+  protected acceptSentence(kind: LegalKind): { before: string; link: string; after: string } {
+    const [before = '', link = '', after = ''] = this.i18n.t(`checkout.acceptDoc.${kind}`).split(/\[|\]/);
+    return { before, link, after };
+  }
+
+  protected onCountry(value: unknown): void {
+    const code = (value as PhoneCountry | null)?.code;
+    if (code) {
+      this.form.controls.customer.controls.country.setValue(code);
+    }
+  }
+
+  protected onPhoneCountry(code: CountryCode): void {
+    this.phoneCountry.set(code);
+    this.form.controls.customer.controls.phone.updateValueAndValidity();
+  }
+
+  protected onPhoneInput(): void {
+    const control = this.form.controls.customer.controls.phone;
+    const applied = applyPhoneInput(control.value, this.phoneCountry());
+    this.phoneCountry.set(applied.country);
+    if (applied.national !== control.value) {
+      control.setValue(applied.national, { emitEvent: false });
+    }
+
+    control.updateValueAndValidity();
+  }
+
+  private validatePhone(control: AbstractControl): ValidationErrors | null {
+    const value = String(control.value ?? '').trim();
+    return !value || isValidWhatsapp(value, this.phoneCountry()) ? null : { phone: true };
   }
 
   protected onDocType(value: unknown): void {
@@ -477,7 +669,21 @@ export class Checkout {
     await this.router.navigateByUrl(slug ? `/tours/${slug}` : '/tours');
   }
 
+  protected onSettled(outcome: PaymentOutcome): void {
+    this.paid.set(true);
+    this.flow.markUnpaid(null);
+    if (outcome.status === 'confirmed') {
+      this.purchases.record(outcome.booking);
+    }
+  }
+
   protected async submit(): Promise<void> {
+    // The booking exists already: the button only opens the payment again.
+    if (this.booked()) {
+      await this.paymentStep()?.start();
+      return;
+    }
+
     this.submitted.set(true);
     this.form.markAllAsTouched();
     const selection = this.flow.selection();
@@ -524,6 +730,7 @@ export class Checkout {
 
     const { booking, accessToken } = result.data;
     this.flow.remember(booking.reference, { accessToken });
+    this.flow.markUnpaid(booking.reference);
     this.cart.remove(selection.departureId);
     const tour = this.catalog.tourById(selection.tourSlug);
     this.analytics.track('begin_checkout', {
@@ -532,8 +739,10 @@ export class Checkout {
       items: tour ? [{ ...tourItem(tour, this.i18n.t(tour.titleKey), selection.format, this.prices.amount(tour.id, selection.currency)), quantity: selection.adults + selection.children }] : [],
       event_id: booking.reference,
     });
+    // The hold became the booking; the form stays on screen (read-only) and the payment opens here.
+    this.booked.set({ booking, accessToken, selection, kind: this.form.controls.paymentKind.value });
+    this.form.disable();
     this.flow.clear();
-    await this.router.navigateByUrl(`/checkout/payment/${encodeURIComponent(booking.reference)}`);
   }
 
   private payload(
@@ -556,7 +765,7 @@ export class Checkout {
         firstName: value.customer.firstName.trim(),
         lastName: value.customer.lastName.trim(),
         email: value.customer.email.trim(),
-        phone: optional(value.customer.phone),
+        phone: value.customer.phone.trim() ? (toE164(value.customer.phone, this.phoneCountry()) ?? value.customer.phone.trim()) : undefined,
         country: value.customer.country,
         locale: this.i18n.locale(),
       },

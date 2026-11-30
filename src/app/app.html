@@ -14,16 +14,25 @@
     {{ 'preview.banner' | translate: i18n.locale() }}
   </div>
 }
-<app-site-header [inert]="intro.showOverlay()" />
+@if (focused()) {
+  <app-checkout-header [inert]="intro.showOverlay()" />
+} @else {
+  <app-site-header [inert]="intro.showOverlay()" />
+}
 <div id="smooth-wrapper" [inert]="intro.showOverlay()">
   <div id="smooth-content">
     <main #main id="main-content" tabindex="-1" class="flex-1 outline-none">
       <router-outlet />
     </main>
     <app-site-footer />
+    @if (floating.bottomBar()) {
+      <div class="h-20 lg:hidden" aria-hidden="true"></div>
+    }
   </div>
 </div>
-<app-whatsapp-fab [inert]="intro.showOverlay()"></app-whatsapp-fab>
+@if (showWhatsapp()) {
+  <app-whatsapp-fab [inert]="intro.showOverlay()" [class.max-lg:bottom-24]="floating.bottomBar()"></app-whatsapp-fab>
+}
 <app-cookie-banner [inert]="intro.showOverlay()" />
 <hlm-toaster [theme]="theme()" [inert]="intro.showOverlay()" />
 @if (intro.showOverlay()) {

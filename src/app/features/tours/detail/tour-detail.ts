@@ -10,9 +10,11 @@ import {
 import { AnalyticsService, asCurrency } from '../../../core/analytics/analytics';
 import { tourItem } from '../../../core/analytics/items';
 import { PUBLIC_CONFIG } from '../../../core/config/public-config';
+import { RecentTours } from '../../../core/catalog/recent-tours';
 import { CatalogService } from '../../../core/catalog/catalog';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideDownload, lucideMessageCircle } from '@ng-icons/lucide';
+import { lucideDownload } from '@ng-icons/lucide';
+import { whatsappGlyph } from '../../../core/layout/footer-social-icons';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { PublicData, meetingMapUrl } from '../../../core/api/public-data';
 import { tourHasDetails } from '../../../core/catalog/tour-pages';
@@ -58,16 +60,18 @@ import { buildAskWhatsappHref } from './tour-whatsapp';
     NotFound,
   ],
   templateUrl: './tour-detail.html',
-  providers: [provideIcons({ lucideDownload, lucideMessageCircle })],
+  providers: [provideIcons({ lucideDownload })],
 })
 export class TourDetail {
   private readonly seo = inject(SeoService);
   private readonly analytics = inject(AnalyticsService);
   private viewed: string | null = null;
+  protected readonly whatsappIcon = whatsappGlyph;
 
   readonly id = input.required<string>();
   protected readonly i18n = inject(I18nService);
   private readonly catalog = inject(CatalogService);
+  private readonly recent = inject(RecentTours);
   protected readonly resolved = computed(() => this.catalog.resolvedTour(this.id()));
   protected readonly hasDetails = tourHasDetails;
   private readonly prices = inject(TourPrices);
@@ -117,7 +121,10 @@ export class TourDetail {
       const data = this.resolved();
       this.i18n.locale();
       if (data) {
-        untracked(() => this.trackView(data.tour));
+        untracked(() => {
+          this.trackView(data.tour);
+          this.recent.add(data.tour.id);
+        });
       }
     });
 

@@ -43,7 +43,8 @@ Per-route modes live in [`src/app/app.routes.server.ts`](src/app/app.routes.serv
 | `/products/:slug`    | **SSR** (`RenderMode.Server`)    | Product detail from Strapi                |
 | `/about`             | **SSR** (`RenderMode.Server`) | About page                                |
 | `/contact`           | **SSR** (`RenderMode.Server`) | Contact form (stored in Strapi or sent to the API) |
-| `/blog`              | **SSR** (`RenderMode.Server`)    | Posts from Strapi (empty state until published) |
+| `/blog`              | **SSR** (`RenderMode.Server`)    | Newspaper-style front page from Strapi (empty state until published) |
+| `/blog/section/:slug` | **SSR** (`RenderMode.Server`)   | Stories of one blog section                |
 | `/blog/:slug`        | **SSR** (`RenderMode.Server`)    | Post detail from Strapi                   |
 | `/nazca`             | **SSR** (`RenderMode.Server`) | Destination hub: Strapi page + its tours  |
 | `/huacachina`        | **SSR** (`RenderMode.Server`) | Destination hub: Strapi page + its tours  |
@@ -107,6 +108,7 @@ src/page-cache.ts              # 10 s in-memory cache of rendered public pages
 src/forms-proxy.ts             # /api/forms/* -> Strapi or the API (validation + rate limit)
 src/forms-validation.ts        # field specs for those forms
 src/api-proxy.ts               # /api/public/* -> desertica-api (booking engine)
+src/legal-pdf-proxy.ts         # /api/legal-pdf/:kind -> desertica-api: legal document PDF (LaTeX) for the viewer
 src/image-proxy.ts             # /_img: resizes CMS images to WebP
 src/rate-limit.ts, src/image-widths.ts
 scripts/build-cms-seed.mjs     # regenerates the CMS seed (../desertica-cms/seed/catalog.json) from the static catalog

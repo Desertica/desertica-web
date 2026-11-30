@@ -22,6 +22,6 @@ describe('NotFound', () => {
     expect(response.status).toBe(404);
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex');
     const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/', '/tours']);
+    expect(links).toEqual(['/tours', '/']);
   });
 });

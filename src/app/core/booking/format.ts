@@ -39,6 +39,12 @@ export function limaDateLong(iso: string, locale: AppLocale): string {
   return lima(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, NUMBER_LOCALE[locale]);
 }
 
+/** `mar 15 dic` / `Tue, Dec 15` for the departure cards (no trailing dots). */
+export function limaCardDay(iso: string, locale: AppLocale): string {
+  const text = lima(iso, { weekday: 'short', day: 'numeric', month: 'short' }, NUMBER_LOCALE[locale]);
+  return locale === 'es' ? text.replace(/[.,]/g, '') : text;
+}
+
 /** `YYYY-MM-DD` of a picker date, read in the visitor's local calendar. */
 export function localDayKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -56,4 +62,16 @@ export function monthKey(from: Date, offset = 0): string {
 export function clock(totalSeconds: number): string {
   const seconds = Math.max(0, Math.floor(totalSeconds));
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Fills `{percent}`, `{deposit}` and `{balance}` of a deposit sentence. The percent is read back from the API amounts
+ * (the API applies its `depositPercent` setting), so the page never repeats that rule.
+ */
+export function depositText(template: string, totalCents: number, depositCents: number, money: (cents: number) => string): string {
+  const percent = totalCents > 0 ? Math.round((depositCents * 100) / totalCents) : 0;
+  return template
+    .replace('{percent}', String(percent))
+    .replace('{deposit}', money(depositCents))
+    .replace('{balance}', money(totalCents - depositCents));
 }

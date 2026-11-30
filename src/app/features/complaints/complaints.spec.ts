@@ -100,19 +100,25 @@ describe('ComplaintsBook', () => {
     expect(step(fixture)).toContain('Step 3 / 4');
   });
 
-  it('marks the required fields with a red asterisk and leaves the optional ones without', async () => {
+  it('marks the required fields with a terracotta asterisk, explains it once and uses library controls', async () => {
     const { fixture, form } = await mount();
+    const root = fixture.nativeElement as HTMLElement;
     for (const id of ['cp-name', 'cp-doc-type', 'cp-doc-number', 'cp-address', 'cp-email']) {
       expect(label(fixture, id), id).toContain('*');
     }
     expect(label(fixture, 'cp-phone')).not.toContain('*');
-    expect(fixture.nativeElement.querySelectorAll('label .text-destructive').length).toBe(5);
+    expect(root.querySelectorAll('label .text-tierra[aria-hidden="true"]')).toHaveLength(5);
+    expect(root.querySelector('app-required-note')?.textContent).toContain('Fields marked * are required.');
+    expect(root.textContent).not.toContain('(optional)');
+    expect(root.querySelectorAll('select, input[type="checkbox"]')).toHaveLength(0);
+    expect(root.querySelector('#cp-minor')?.getAttribute('role')).toBe('checkbox');
 
     fill(form);
     await next(fixture);
     expect(label(fixture, 'cp-description')).toContain('*');
     expect(label(fixture, 'cp-ref')).not.toContain('*');
     expect(label(fixture, 'cp-amount')).not.toContain('*');
+    expect(label(fixture, 'cp-currency')).not.toContain('*');
   });
 
   it('files the complaint through the proxy and shows the correlative number and the deadline', async () => {

@@ -31,6 +31,7 @@ describe('Checkout', () => {
   const track = vi.fn();
 
   beforeEach(async () => {
+    sessionStorage.clear();
     track.mockReset();
     stubMatchMedia(() => false);
     await TestBed.configureTestingModule({
@@ -53,7 +54,7 @@ describe('Checkout', () => {
     },
   });
 
-  const mount = async (routes: Parameters<typeof mockApi>[0] = {}, withHold = true) => {
+  const mount = async (routes: Parameters<typeof mockApi>[0] = {}, withHold = true, picked: Partial<BookingSelection> = {}) => {
     mock = mockApi({
       'GET /public/legal-documents/current': () => ({ body: { data: LEGAL_DOCUMENTS } }),
       'POST /public/bookings': created,
@@ -61,7 +62,7 @@ describe('Checkout', () => {
     });
     const flow = TestBed.inject(BookingFlow);
     if (withHold) {
-      flow.selection.set(selection());
+      flow.selection.set({ ...selection(), ...picked });
       flow.hold.set({
         token: 'hold-1',
         departureId: DEPARTURE_ID,
@@ -108,9 +109,22 @@ describe('Checkout', () => {
     expect(root.querySelector('#checkout-total')?.textContent).toContain('$158.00');
     expect(root.querySelector('#checkout-timer')?.textContent).toMatch(/\d\d:\d\d/);
     expect(form.controls.passengers.length).toBe(3);
-    expect(root.querySelector('#checkout-tiers')?.textContent).toContain('48 hours before the tour: 100% refund');
-    expect(root.textContent).toContain('version 2');
-    expect(root.textContent).toContain('version 4');
+    expect(root.querySelector('#checkout-cancellation')?.textContent).toContain('No refunds if you cancel');
+    expect(root.querySelector('#checkout-cancellation a')?.getAttribute('href')).toBe('/cancellation');
+    const deposit = root.querySelector('label[for="k-deposit"]')?.textContent?.replace(/\s+/g, ' ');
+    expect(deposit).toContain('Book with 20% today');
+    expect(deposit).toContain('$31.60');
+    expect(deposit).toContain('The rest ($126.40) is paid on the day of the tour.');
+    expect(root.querySelector('label[for="accept-CANCELLATION"] a')?.getAttribute('href')).toBe('/cancellation');
+    expect(root.textContent?.replace(/\s+/g, ' ')).toContain('2 adults · 1 child');
+    expect(root.querySelector('label[for="accept-PRIVACY"]')?.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^I accept the privacy policy ?\*$/);
+    expect(root.textContent).not.toMatch(/\(version \d+\)/);
+    expect(root.querySelectorAll('select, input[type="checkbox"]')).toHaveLength(0);
+    expect(root.querySelector('app-required-note')).not.toBeNull();
+    expect(root.querySelector('label[for="c-first"] .text-tierra')).not.toBeNull();
+    expect(root.querySelector('label[for="c-phone"] .text-tierra')).toBeNull();
+    expect(root.querySelector('label[for="b-address"] .text-tierra')).toBeNull();
+    expect(root.textContent).not.toContain('(optional)');
   });
 
   it('creates the booking with the legal document versions, billing and an idempotency key', async () => {
@@ -138,15 +152,72 @@ describe('Checkout', () => {
     expect(call?.body).not.toHaveProperty('anonymousId');
     expect(call?.body).not.toHaveProperty('turnstileToken');
 
-    expect(router.url).toBe('/checkout/payment/DES-2026-0001');
+    // Payment opens on this same page: no navigation, the data stays (read-only) and the button keeps paying.
+    expect(router.url).not.toContain('/checkout/payment');
+    expect(fixture.nativeElement.querySelector('app-payment-step')).not.toBeNull();
+    expect(form.controls.customer.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('#checkout-tour')?.textContent).toContain('Dune buggy');
+    expect(fixture.nativeElement.querySelector('#checkout-view-booking')?.getAttribute('href')).toContain('/booking/DES-2026-0001');
     expect(flow.hold()).toBeNull();
     expect(flow.remembered('DES-2026-0001')).toEqual({ accessToken: 'access-1' });
+    expect(flow.unpaid()).toBe('DES-2026-0001');
+    expect(mock.calls.filter((item) => item.path === '/public/bookings')).toHaveLength(1);
     expect(track).toHaveBeenCalledWith('begin_checkout', {
       currency: 'USD',
       value: 158,
       items: [expect.objectContaining({ item_id: 'dune-buggy', item_variant: 'PRIVATE', quantity: 3 })],
       event_id: 'DES-2026-0001',
     });
+  });
+
+  it('labels the button with the amount paid today', async () => {
+    const { fixture, form } = await mount();
+    const button = () => (fixture.nativeElement.querySelector('#checkout-submit') as HTMLElement).textContent?.trim();
+    expect(button()).toBe('Pay $158.00');
+
+    form.controls.paymentKind.setValue('DEPOSIT');
+    await settle(fixture);
+    expect(button()).toBe('Pay $31.60 now');
+    expect(fixture.nativeElement.querySelector('#checkout-today')?.textContent).toContain('$31.60');
+  });
+
+  it('leads a reload back to the payment of the booking it created', async () => {
+    const flow = TestBed.inject(BookingFlow);
+    flow.remember('DES-2026-0001', { accessToken: 'access-1' });
+    flow.markUnpaid('DES-2026-0001');
+    const { fixture } = await mount({}, false);
+
+    expect(fixture.nativeElement.querySelector('#checkout-unpaid')?.textContent).toContain('DES-2026-0001');
+    expect(fixture.nativeElement.querySelector('a[href$="/checkout/payment/DES-2026-0001"]')).not.toBeNull();
+  });
+
+  it('uses the singular for a party of one adult', async () => {
+    const { fixture } = await mount({}, true, { adults: 1, children: 0 });
+
+    expect(fixture.nativeElement.textContent).toContain('1 adult');
+    expect(fixture.nativeElement.textContent).not.toContain('1 adults');
+  });
+
+  it('checks the phone against its country and sends it in international format', async () => {
+    const { fixture, form } = await mount();
+    fill(form);
+    form.controls.customer.controls.phone.setValue('123');
+    await submit(fixture, fixture);
+    expect(mock.calls.some((item) => item.path === '/public/bookings')).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-country]')?.getAttribute('data-country')).toBe('PE');
+
+    form.controls.customer.controls.phone.setValue('987 654 321');
+    await submit(fixture, fixture);
+    expect(mock.calls.find((item) => item.path === '/public/bookings')?.body).toMatchObject({
+      customer: { phone: '+51987654321' },
+    });
+  });
+
+  it('starts with the payment chosen on the tour page', async () => {
+    const { fixture, form } = await mount({}, true, { paymentKind: 'DEPOSIT' });
+
+    expect(form.controls.paymentKind.value).toBe('DEPOSIT');
+    expect((fixture.nativeElement.querySelector('#k-deposit') as HTMLInputElement).checked).toBe(true);
   });
 
   it('sends attribution only when marketing consent was given', async () => {
@@ -184,6 +255,7 @@ describe('Checkout', () => {
     form.controls.billing.controls.address.setValue('');
     await submit(fixture, fixture);
     expect(mock.calls.some((item) => item.path === '/public/bookings')).toBe(false);
+    expect(fixture.nativeElement.querySelector('label[for="b-address"] .text-tierra')).not.toBeNull();
 
     form.controls.billing.controls.address.setValue('Av. Lima 123');
     await submit(fixture, fixture);

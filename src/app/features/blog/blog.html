@@ -1,75 +1,210 @@
-<section
-  class="relative isolate h-[min(50svh,28rem)] w-full overflow-hidden sm:h-[min(42svh,28rem)]"
->
-  <img
-    [ngSrc]="heroImage"
-    fill
-    priority
-    sizes="100vw"
-    [alt]="'pages.blogHeroAlt' | translate: i18n.locale()"
-    class="rounded-none object-cover object-[50%_40%]"
-  />
+@let page = front();
+@if (page.lead; as lead) {
+  <div class="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+    <app-blog-masthead [heading]="true" />
 
-  @if (hasPosts()) {
-    <div
-      class="blog-banner-overlay pointer-events-none absolute inset-0 flex flex-col items-center justify-end p-6 text-center md:p-8"
-    >
-      <div class="flex max-w-md flex-col items-center gap-3">
-        <span class="block h-px w-8 bg-current" aria-hidden="true"></span>
-        <h1>{{ 'nav.blog' | translate: i18n.locale() }}</h1>
-        <p>
-          {{ 'pages.blogLead' | translate: i18n.locale() }}
-        </p>
-      </div>
-    </div>
-  } @else {
-    <div
-      class="blog-banner-overlay absolute inset-0 flex flex-col items-center justify-end p-6 text-center md:p-8"
-    >
-      <div class="flex max-w-md flex-col items-center gap-3">
-        <p class="text-sm font-medium tracking-wide">
-          {{ 'nav.blog' | translate: i18n.locale() }}
-        </p>
-        <h1>{{ 'pages.blogSoon' | translate: i18n.locale() }}</h1>
-        <p>
-          {{ 'pages.blogLead' | translate: i18n.locale() }}
-        </p>
-        <a
-          class="bg-primary text-primary-foreground focus-visible:ring-ring/50 pointer-events-auto mt-2 inline-flex h-10 items-center justify-center rounded-4xl px-5 text-sm font-medium outline-none focus-visible:ring-3"
-          [routerLink]="toursPath"
-        >
-          {{ 'nav.tours' | translate: i18n.locale() }}
-        </a>
-      </div>
-    </div>
-  }
-</section>
-
-@if (hasPosts()) {
-  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-    <div class="grid gap-8 text-left md:grid-cols-2 lg:grid-cols-3">
-      @for (post of posts(); track post.slug; let first = $first) {
-        <a class="group block" [routerLink]="postPath(post.slug)">
-          <img
-            [ngSrc]="post.cover.url"
-            width="1200"
-            height="1200"
-            [priority]="first"
-            sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-            [alt]="post.cover.alt"
-            class="aspect-square w-full rounded-none object-cover"
-          />
-          <h2 class="font-heading mt-4 text-xl text-balance">{{ post.title }}</h2>
-          <p class="text-muted-foreground mt-1 text-sm">
-            @if (post.category) {
-              <span>{{ post.category }}</span>
-              <span aria-hidden="true"> · </span>
+    @if (page.ticker.length) {
+      <p
+        class="border-border flex items-baseline gap-3 overflow-hidden border-b py-2 text-sm whitespace-nowrap"
+      >
+        <span class="eyebrow shrink-0">{{ 'blog.ticker' | translate: i18n.locale() }}</span>
+        <span class="truncate">
+          @for (item of page.ticker; track item.slug; let last = $last) {
+            <a [routerLink]="postPath(item.slug)" class="hover:underline focus-visible:underline">{{
+              item.title
+            }}</a>
+            @if (!last) {
+              <span class="text-muted-foreground" aria-hidden="true"> · </span>
             }
-            <time [attr.datetime]="post.publishedAt">{{ formatPublishedAt(post.publishedAt) }}</time>
+          }
+        </span>
+      </p>
+    }
+
+    <div class="grid gap-8 py-6 lg:grid-cols-3 lg:gap-10">
+      <article class="lg:col-span-2">
+        <a [routerLink]="postPath(lead.slug)" class="group block focus-visible:underline">
+          <img
+            [ngSrc]="lead.cover"
+            width="1600"
+            height="900"
+            priority
+            sizes="(min-width: 1024px) 66vw, 100vw"
+            alt=""
+            class="aspect-[4/5] w-full rounded-none object-cover md:aspect-video"
+          />
+          @if (lead.section) {
+            <p class="eyebrow mt-4">{{ lead.section.title }}</p>
+          }
+          <h2 class="font-document mt-2 text-3xl text-balance group-hover:underline sm:text-4xl">
+            {{ lead.title }}
+          </h2>
+          @if (lead.excerpt) {
+            <p class="text-muted-foreground mt-2 text-lg">{{ lead.excerpt }}</p>
+          }
+          <p class="text-muted-foreground mt-2 text-sm">
+            <time [attr.datetime]="lead.publishedAt">{{ day(lead.publishedAt) }}</time>
+            <span aria-hidden="true"> · </span>{{ lead.readingMinutes }}
+            {{ 'blog.minutes' | translate: i18n.locale() }}
           </p>
-          <p class="text-muted-foreground mt-2 line-clamp-2 text-sm">{{ post.excerpt }}</p>
         </a>
+      </article>
+
+      @if (page.recommended.length) {
+        <aside>
+          <h2 class="border-foreground border-b pb-2 text-xs font-medium tracking-widest uppercase">
+            {{ 'blog.recommended' | translate: i18n.locale() }}
+          </h2>
+          <ol>
+            @for (item of page.recommended; track item.slug; let i = $index) {
+              <li class="border-border flex gap-3 border-b py-3">
+                <span class="font-document text-tierra w-6 shrink-0 text-2xl" aria-hidden="true">{{
+                  i + 1
+                }}</span>
+                <a
+                  [routerLink]="postPath(item.slug)"
+                  class="font-medium hover:underline focus-visible:underline"
+                  >{{ item.title }}</a
+                >
+              </li>
+            }
+          </ol>
+        </aside>
       }
     </div>
-  </section>
+
+    @if (page.latest.length) {
+      <section class="border-foreground border-t py-6">
+        <h2 class="font-document mb-4 text-2xl">{{ 'blog.latest' | translate: i18n.locale() }}</h2>
+        <div class="grid gap-4 md:grid-cols-3 md:gap-6">
+          @for (item of page.latest; track item.slug) {
+            <app-blog-card [card]="item" />
+          }
+        </div>
+      </section>
+    }
+
+    @if (block(page.facts); as head) {
+      <section class="border-foreground border-t py-6">
+        <div class="mb-4 flex items-baseline justify-between gap-4">
+          <h2 class="font-document text-2xl">{{ head.title }}</h2>
+          <a
+            [routerLink]="head.path"
+            class="text-muted-foreground hover:text-foreground text-sm focus-visible:underline"
+            >{{ 'blog.seeAll' | translate: i18n.locale() }} →</a
+          >
+        </div>
+        <div class="grid gap-4 md:grid-cols-3">
+          @for (item of page.facts; track item.slug) {
+            <a
+              [routerLink]="postPath(item.slug)"
+              class="bg-muted border-tierra block border-l-4 p-5 hover:underline focus-visible:underline"
+            >
+              @if (item.highlight) {
+                <span class="font-document text-tierra block text-4xl">{{ item.highlight }}</span>
+              }
+              <span class="mt-2 block">{{ item.title }}</span>
+            </a>
+          }
+        </div>
+      </section>
+    }
+
+    @if (block(page.eat); as head) {
+      <section class="border-foreground border-t py-6">
+        <div class="mb-4 flex items-baseline justify-between gap-4">
+          <h2 class="font-document text-2xl">{{ head.title }}</h2>
+          <a
+            [routerLink]="head.path"
+            class="text-muted-foreground hover:text-foreground text-sm focus-visible:underline"
+            >{{ 'blog.seeAll' | translate: i18n.locale() }} →</a
+          >
+        </div>
+        <div class="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+          @for (item of page.eat; track item.slug) {
+            <a [routerLink]="postPath(item.slug)" class="group block focus-visible:underline">
+              <img
+                [ngSrc]="item.cover"
+                width="800"
+                height="800"
+                sizes="(min-width: 1024px) 25vw, 50vw"
+                alt=""
+                class="aspect-square w-full rounded-none object-cover"
+              />
+              <h3 class="font-heading mt-3 text-lg group-hover:underline">{{ item.title }}</h3>
+              @if (item.practical?.place) {
+                <p class="text-muted-foreground text-sm">{{ item.practical?.place }}</p>
+              }
+              @if (item.practical?.price || item.practical?.hours) {
+                <p class="mt-2 flex flex-wrap gap-2">
+                  @if (item.practical?.price) {
+                    <span hlmBadge variant="outline">{{ item.practical?.price }}</span>
+                  }
+                  @if (item.practical?.hours) {
+                    <span hlmBadge variant="outline">{{ item.practical?.hours }}</span>
+                  }
+                </p>
+              }
+            </a>
+          }
+        </div>
+      </section>
+    }
+
+    @if (block(page.events); as head) {
+      <section class="border-foreground border-t py-6">
+        <div class="mb-4 flex items-baseline justify-between gap-4">
+          <h2 class="font-document text-2xl">{{ head.title }}</h2>
+          <a
+            [routerLink]="head.path"
+            class="text-muted-foreground hover:text-foreground text-sm focus-visible:underline"
+            >{{ 'blog.seeAll' | translate: i18n.locale() }} →</a
+          >
+        </div>
+        <ul class="grid md:grid-cols-3 md:gap-6">
+          @for (item of page.events; track item.slug) {
+            <li class="border-border border-b py-3">
+              <a
+                [routerLink]="postPath(item.slug)"
+                class="group flex gap-3 focus-visible:underline"
+              >
+                <time
+                  [attr.datetime]="item.eventDate"
+                  class="border-foreground flex w-14 shrink-0 flex-col items-center border py-1"
+                >
+                  <span class="font-document text-2xl">{{ eventDay(item) }}</span>
+                  <span class="text-xs tracking-wide uppercase">{{ eventMonth(item) }}</span>
+                </time>
+                <span>
+                  <span class="font-medium group-hover:underline">{{ item.title }}</span>
+                  @if (item.excerpt) {
+                    <span class="text-muted-foreground line-clamp-2 block text-sm">{{
+                      item.excerpt
+                    }}</span>
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+
+  <app-photo-cta
+    [image]="heroImage"
+    titleKey="blog.ctaTitle"
+    leadKey="blog.ctaText"
+    ctaLabelKey="blog.ctaButton"
+    [ctaLink]="toursPath"
+  />
+} @else {
+  <app-status-page
+    icon="lucideHourglass"
+    labelKey="pages.blogSoon"
+    titleKey="pages.blogSoonTitle"
+    bodyKey="pages.blogSoonLead"
+  >
+    <a hlmBtn [routerLink]="toursPath">{{ 'nav.tours' | translate: i18n.locale() }}</a>
+  </app-status-page>
 }

@@ -44,6 +44,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/blog/blog').then((m) => m.Blog),
   },
   {
+    path: 'blog/section/:slug',
+    loadComponent: () => import('./features/blog/blog-section').then((m) => m.BlogSectionPage),
+  },
+  {
     path: 'blog/:slug',
     loadComponent: () => import('./features/blog/blog-post').then((m) => m.BlogPostPage),
   },

@@ -1,18 +1,19 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { CatalogService } from '../../core/catalog/catalog';
 import { TOURS_BANNER_IMAGE, TOURS_PATH } from '../../core/catalog/tours';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
+import { StatusPage } from '../../core/layout/status-page';
 import { usePageMeta } from '../../core/seo/page-meta';
 
 @Component({
   selector: 'app-products',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, RouterLink, TranslatePipe],
+  imports: [NgOptimizedImage, RouterLink, TranslatePipe, HlmButton, StatusPage],
   templateUrl: './products.html',
-  styleUrl: './products.css',
 })
 export class Products {
   private readonly catalog = inject(CatalogService);

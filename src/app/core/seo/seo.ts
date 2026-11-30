@@ -92,7 +92,13 @@ export class SeoService {
     const settings = this.catalog.site();
     const origin = this.origin();
     const path = pathOf(this.url());
-    const title = seo.title ? `${seo.title} | ${site}` : site;
+    const brand = settings.brandName.trim().toLowerCase();
+    // A title that already names the brand (an SEO title from the CMS) gets no second one.
+    const title = !seo.title
+      ? site
+      : brand && seo.title.toLowerCase().includes(brand)
+        ? seo.title
+        : `${seo.title} | ${site}`;
     const description = seo.description || this.i18n.t('meta.description');
     const image = seo.image || settings.shareImage;
     const canonical = origin ? localizedUrl(origin, path, locale) : '';
@@ -101,7 +107,7 @@ export class SeoService {
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({
       name: 'robots',
-      content: seo.noindex || this.catalog.preview() ? 'noindex, nofollow' : 'index, follow',
+      content: seo.noindex || this.catalog.preview() ? 'noindex, nofollow' : 'index, follow, max-image-preview:large',
     });
 
     this.meta.updateTag({ property: 'og:type', content: seo.type ?? 'website' });

@@ -441,6 +441,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/legal-documents/{kind}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versión vigente de un documento legal en PDF (LaTeX)
+         * @description La misma versión que `getPublicLegalDocument`, compuesta con LaTeX (Tectonic) con la plantilla de Desértica:
+         *     A4 vertical, Charter, logo, razón social, RUC, "Vigente desde" e índice; nunca el número de versión. Se
+         *     compone una vez por versión y se guarda en memoria. 404 si no hay versión publicada en ese idioma; 503 si el
+         *     motor falla (la web muestra entonces el texto).
+         */
+        get: operations["getPublicLegalDocumentPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/legal-documents/current": {
         parameters: {
             query?: never;
@@ -469,9 +492,11 @@ export interface paths {
         put?: never;
         /**
          * Eventos de Culqi
-         * @description Culqi no documenta una firma para sus webhooks. El API no confía en el cuerpo: toma solo el `id` del evento
-         *     (`evt_test_…` / `evt_live_…`) y lo consulta en `GET /v2/events/{id}` con la clave secreta; los cargos se
-         *     vuelven a consultar también. 400 si falta el id o Culqi no conoce ese evento; 503 si no hay clave secreta.
+         * @description Culqi no firma sus webhooks. El API no confía en el cuerpo: toma solo el id del objeto al que apunta
+         *     (`data.id` de un `charge` o `refund`, o `data.chargeId` de un `error`) y lo relee de Culqi con la clave
+         *     secreta; el `id` del evento (`evt_test_…` / `evt_live_…`) solo deduplica. 400 si falta el id del evento o
+         *     Culqi no conoce ese objeto; 200 si el evento no apunta a un cargo ni a una devolución; 503 si no hay clave
+         *     secreta.
          */
         post: operations["receiveCulqiWebhook"];
         delete?: never;
@@ -3382,6 +3407,33 @@ export interface operations {
             };
             404: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    getPublicLegalDocumentPdf: {
+        parameters: {
+            query: {
+                locale: string;
+            };
+            header?: never;
+            path: {
+                kind: "TERMS" | "PRIVACY" | "CANCELLATION" | "COOKIES" | "CONDUCT";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El PDF (`inline`), con `ETag` y `Cache-Control` de 5 minutos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     getCurrentLegalDocuments: {

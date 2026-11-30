@@ -200,6 +200,7 @@ const TRANSLATION_RULES = [
   [/^pages\.(terms|privacy|complaints|conduct|mincetur|cancellation|cookies)Lead$/, 'legal', 'lead'],
   [/^cookies\./, 'legal', 'cookies'],
   [/^notFound\./, 'global', 'not-found'],
+  [/^status\./, 'global', 'status'],
   [/^tours\./, 'tours', 'page'],
   [/^pages\.(landingLead|mappedRoutes|experienceLead)$/, 'global', 'placeholders'],
   [/^tour\.assure\./, 'tour-detail', 'assurances'],
@@ -230,8 +231,8 @@ const LABEL_OVERRIDES = {
   'home.whyKicker': 'Home — Why section kicker',
   'home.whyHeadline': 'Home — Why headline',
   'home.pitchHeadline': 'Home — Pitch headline',
-  'tour.payLater': 'Tour booking form — "Pay later" payment option',
-  'tour.assure.payLater': 'Tour booking assurance — Pay later (title)',
+  'tour.assure.payLater': 'Tour booking assurance — Deposit (title)',
+  'booking.cancellationShort': 'Booking — Cancellation summary (same rule as the legal policy; the [link] opens it)',
   'meta.title': 'Site-wide default page title (SEO)',
   'meta.description': 'Site-wide default meta description (SEO)',
 };
@@ -301,7 +302,13 @@ const navLinkDefs = {
     ['nav.contact', '/contact'],
   ],
   footerBrandLinks: [['nav.about', '/about'], ['nav.blog', '/blog'], ['nav.contact', '/contact']],
-  footerLegalLinks: [['footer.terms', '/terms'], ['footer.privacy', '/privacy'], ['footer.conduct', '/conduct']],
+  footerLegalLinks: [
+    ['footer.terms', '/terms'],
+    ['footer.privacy', '/privacy'],
+    ['footer.conduct', '/conduct'],
+    ['footer.cancellation', '/cancellation'],
+    ['footer.cookies', '/cookies'],
+  ],
 };
 const navI18n = Object.fromEntries(
   ['en', 'es'].map((l) => [
