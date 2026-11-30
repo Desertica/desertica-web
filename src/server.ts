@@ -222,7 +222,7 @@ app.use((error: unknown, req: express.Request, res: express.Response, next: expr
   }
 
   console.error(error);
-  const html = errorPage(localeFromPath(req.originalUrl) ?? DEFAULT_LOCALE, req.originalUrl, errorLogo);
+  const html = errorPage(localeFromPath(req.originalUrl) ?? DEFAULT_LOCALE, errorLogo);
   setCsp(res, html);
   res.status(500).setHeader('Cache-Control', 'no-store');
   res.type('html').send(html);
