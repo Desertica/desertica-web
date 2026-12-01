@@ -77,7 +77,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
             <li hlmCard>
               <div hlmCardContent class="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-3 sm:grid-cols-[auto_1fr_auto]">
                 @if (image(item); as src) {
-                  <img [ngSrc]="src" alt="" width="96" height="96" class="size-20 shrink-0 rounded-2xl object-cover sm:size-24" />
+                  <img [ngSrc]="src" alt="" width="96" height="96" class="size-20 shrink-0 rounded-2xl object-cover sm:row-span-2 sm:size-24" />
                 }
                 <div class="flex min-w-0 flex-1 flex-col gap-1 text-sm">
                   <h2 class="font-heading text-xl">{{ title(item) | translate: i18n.locale() }}</h2>
