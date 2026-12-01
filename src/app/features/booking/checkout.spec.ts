@@ -86,7 +86,7 @@ describe('Checkout', () => {
       name: 'Ana Perez',
       address: 'Av. Lima 123',
     });
-    form.controls.accept.setValue({ TERMS: true, PRIVACY: true, CANCELLATION: true });
+    form.controls.accept.setValue(true);
   };
 
   const submit = async (fixture: { nativeElement: HTMLElement }, ready: Parameters<typeof settle>[0]) => {
@@ -115,9 +115,11 @@ describe('Checkout', () => {
     expect(deposit).toContain('Book with 20% today');
     expect(deposit).toContain('US$ 31.60');
     expect(deposit).toContain('The rest (US$ 126.40) is paid on the day of the tour.');
-    expect(root.querySelector('label[for="accept-CANCELLATION"] a')?.getAttribute('href')).toBe('/cancellation');
+    // one box for the three documents, each with its own link
+    expect(root.querySelectorAll('label[for^="accept"]')).toHaveLength(1);
+    expect([...root.querySelectorAll('label[for="accept-all"] a')].map((a) => a.getAttribute('href'))).toEqual(['/terms', '/cancellation', '/privacy']);
     expect(root.textContent?.replace(/\s+/g, ' ')).toContain('2 adults · 1 child');
-    expect(root.querySelector('label[for="accept-PRIVACY"]')?.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^I accept the privacy policy ?\*$/);
+    expect(root.querySelector('label[for="accept-all"]')?.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^I accept the terms and conditions, the cancellation policy and the privacy policy\. ?\*$/);
     expect(root.textContent).not.toMatch(/\(version \d+\)/);
     expect(root.querySelectorAll('select, input[type="checkbox"]')).toHaveLength(0);
     expect(root.querySelector('app-required-note')).not.toBeNull();
@@ -272,7 +274,7 @@ describe('Checkout', () => {
     expect(fixture.nativeElement.textContent).toContain('does not match the type');
 
     fill(form);
-    form.controls.accept.controls.PRIVACY.setValue(false);
+    form.controls.accept.setValue(false);
     await submit(fixture, fixture);
     expect(mock.calls.some((item) => item.path === '/public/bookings')).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('You need to accept this to continue');

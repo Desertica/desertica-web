@@ -515,11 +515,7 @@
     "payment": "¿Cuánto quieres pagar ahora?",
     "notes": "Notas",
     "legal": "Condiciones",
-    "acceptDoc": {
-      "TERMS": "Acepto los [términos y condiciones]",
-      "PRIVACY": "Acepto la [política de privacidad]",
-      "CANCELLATION": "Acepto la [política de cancelación]"
-    },
+    "acceptAll": "Acepto los [términos y condiciones], la [política de cancelación] y la [política de privacidad].",
     "legalError": "No pudimos cargar los documentos legales vigentes. Recarga la página.",
     "complaints": "Libro de Reclamaciones",
     "submit": "Crear mi reserva",

@@ -515,11 +515,7 @@
     "payment": "How much do you want to pay now?",
     "notes": "Notes",
     "legal": "Terms",
-    "acceptDoc": {
-      "TERMS": "I accept the [terms and conditions]",
-      "PRIVACY": "I accept the [privacy policy]",
-      "CANCELLATION": "I accept the [cancellation policy]"
-    },
+    "acceptAll": "I accept the [terms and conditions], the [cancellation policy] and the [privacy policy].",
     "legalError": "We could not load the current legal documents. Please reload the page.",
     "complaints": "Complaints book",
     "submit": "Create my booking",

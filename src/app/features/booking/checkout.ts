@@ -369,18 +369,14 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 <p class="text-destructive text-sm" role="alert" id="checkout-legal-error">{{ 'checkout.legalError' | translate: i18n.locale() }}</p>
               }
               <app-cancellation-note id="checkout-cancellation" />
-              @for (kind of legalKinds; track kind) {
-                @let sentence = acceptSentence(kind);
-                <label class="flex items-start gap-3 text-sm" [for]="'accept-' + kind">
-                  <hlm-checkbox class="mt-0.5" required [inputId]="'accept-' + kind" [formControl]="form.controls.accept.controls[kind]" />
-                  <span>
-                    {{ sentence.before }}<a [routerLink]="legalPath[kind]" target="_blank" class="underline underline-offset-4 focus-visible:underline">{{ sentence.link }}</a>{{ sentence.after }}
-                    <span class="text-tierra" aria-hidden="true">*</span>
-                  </span>
-                </label>
-                @if (invalid(form.controls.accept.controls[kind])) {
-                  <hlm-field-error [forceShow]="true">{{ 'checkout.errorAccept' | translate: i18n.locale() }}</hlm-field-error>
-                }
+              <!-- One box for the three documents; the booking still sends the id of each one. -->
+              <label class="flex items-start gap-3 text-sm" for="accept-all">
+                <hlm-checkbox class="mt-0.5" required inputId="accept-all" [formControl]="form.controls.accept" />
+                <!-- kept on one line: line breaks here would put spaces before the commas -->
+                <span>@for (part of acceptParts(); track $index) {@if (part.kind) {<a [routerLink]="legalPath[part.kind]" target="_blank" class="underline underline-offset-4 focus-visible:underline">{{ part.text }}</a>} @else {{{ part.text }}}}<span class="text-tierra" aria-hidden="true"> *</span></span>
+              </label>
+              @if (invalid(form.controls.accept)) {
+                <hlm-field-error [forceShow]="true">{{ 'checkout.errorAccept' | translate: i18n.locale() }}</hlm-field-error>
               }
               <p class="text-muted-foreground text-sm">
                 <a routerLink="/complaints" class="underline underline-offset-4 focus-visible:underline">{{ 'checkout.complaints' | translate: i18n.locale() }}</a>
@@ -459,7 +455,6 @@ export class Checkout {
   protected readonly i18n = inject(I18nService);
   protected readonly flow = inject(BookingFlow);
   private readonly cart = inject(CartService);
-  protected readonly legalKinds = LEGAL_KINDS;
   protected readonly legalPath = LEGAL_PATH;
   protected readonly legal = signal<Partial<Record<LegalKind, LegalDocument>>>({});
   protected readonly legalFailed = signal(false);
@@ -496,11 +491,7 @@ export class Checkout {
     ),
     paymentKind: new FormControl<'FULL' | 'DEPOSIT'>('FULL', { nonNullable: true }),
     notes: text(1000, false),
-    accept: new FormGroup({
-      TERMS: new FormControl(false, { nonNullable: true, validators: Validators.requiredTrue }),
-      PRIVACY: new FormControl(false, { nonNullable: true, validators: Validators.requiredTrue }),
-      CANCELLATION: new FormControl(false, { nonNullable: true, validators: Validators.requiredTrue }),
-    }),
+    accept: new FormControl(false, { nonNullable: true, validators: Validators.requiredTrue }),
   });
 
   protected readonly docTypes = signal<readonly IdDocType[]>(billingDocTypes('BOLETA'));
@@ -616,10 +607,15 @@ export class Checkout {
     return depositText(this.i18n.t(key), quote.totalCents, quote.depositCents, (cents) => this.money(cents));
   }
 
-  /** The whole sentence is one key per document; the part in brackets becomes the link. */
-  protected acceptSentence(kind: LegalKind): { before: string; link: string; after: string } {
-    const [before = '', link = '', after = ''] = this.i18n.t(`checkout.acceptDoc.${kind}`).split(/\[|\]/);
-    return { before, link, after };
+  /** `checkout.acceptAll` with its three bracketed parts turned into links, in the order terms, cancellation, privacy. */
+  protected acceptParts(): { text: string; kind?: LegalKind }[] {
+    const order: LegalKind[] = ['TERMS', 'CANCELLATION', 'PRIVACY'];
+    let link = 0;
+    return this.i18n
+      .t('checkout.acceptAll')
+      .split(/(\[[^\]]+\])/)
+      .filter(Boolean)
+      .map((text) => (text.startsWith('[') ? { text: text.slice(1, -1), kind: order[link++] } : { text }));
   }
 
   protected onCountry(value: unknown): void {
