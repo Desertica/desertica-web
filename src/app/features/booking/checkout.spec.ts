@@ -106,15 +106,15 @@ describe('Checkout', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('#checkout-tour')?.textContent).toContain('Dune buggy');
-    expect(root.querySelector('#checkout-total')?.textContent).toContain('$158.00');
+    expect(root.querySelector('#checkout-total')?.textContent).toMatch(/US\$\s158/);
     expect(root.querySelector('#checkout-timer')?.textContent).toMatch(/\d\d:\d\d/);
     expect(form.controls.passengers.length).toBe(3);
     expect(root.querySelector('#checkout-cancellation')?.textContent).toContain('No refunds if you cancel');
     expect(root.querySelector('#checkout-cancellation a')?.getAttribute('href')).toBe('/cancellation');
     const deposit = root.querySelector('label[for="k-deposit"]')?.textContent?.replace(/\s+/g, ' ');
     expect(deposit).toContain('Book with 20% today');
-    expect(deposit).toContain('$31.60');
-    expect(deposit).toContain('The rest ($126.40) is paid on the day of the tour.');
+    expect(deposit).toContain('US$ 31.60');
+    expect(deposit).toContain('The rest (US$ 126.40) is paid on the day of the tour.');
     expect(root.querySelector('label[for="accept-CANCELLATION"] a')?.getAttribute('href')).toBe('/cancellation');
     expect(root.textContent?.replace(/\s+/g, ' ')).toContain('2 adults · 1 child');
     expect(root.querySelector('label[for="accept-PRIVACY"]')?.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^I accept the privacy policy ?\*$/);
@@ -173,12 +173,12 @@ describe('Checkout', () => {
   it('labels the button with the amount paid today', async () => {
     const { fixture, form } = await mount();
     const button = () => (fixture.nativeElement.querySelector('#checkout-submit') as HTMLElement).textContent?.trim();
-    expect(button()).toBe('Pay $158.00');
+    expect(button()).toMatch(/^Pay US\$\s158$/);
 
     form.controls.paymentKind.setValue('DEPOSIT');
     await settle(fixture);
-    expect(button()).toBe('Pay $31.60 now');
-    expect(fixture.nativeElement.querySelector('#checkout-today')?.textContent).toContain('$31.60');
+    expect(button()).toMatch(/^Pay US\$\s31\.60 now$/);
+    expect(fixture.nativeElement.querySelector('#checkout-today')?.textContent).toMatch(/US\$\s31\.60/);
   });
 
   it('leads a reload back to the payment of the booking it created', async () => {

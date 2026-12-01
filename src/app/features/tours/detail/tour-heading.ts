@@ -10,11 +10,12 @@ import { TourPrices } from '../../../core/catalog/tour-prices';
 import { CurrencyService } from '../../../core/currency/currency';
 import { I18nService } from '../../../core/i18n/i18n';
 import { TranslatePipe } from '../../../core/i18n/translate-pipe';
+import { PricePipe } from '../../../core/booking/price-pipe';
 
 @Component({
   selector: 'app-tour-heading',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgIcon, HlmBadge, TranslatePipe],
+  imports: [RouterLink, NgIcon, HlmBadge, PricePipe, TranslatePipe],
   providers: [provideIcons({ lucideClock, lucideLanguages, lucideMapPin, lucideUsers })],
   template: `
     <nav [attr.aria-label]="'tour.crumb' | translate: i18n.locale()">
@@ -68,11 +69,7 @@ import { TranslatePipe } from '../../../core/i18n/translate-pipe';
       @if (price(); as price) {
         <span hlmBadge variant="secondary">
           {{ 'gallery.from' | translate: i18n.locale() }}
-          {{
-            (price.currency === 'PEN' ? 'gallery.currencyPen' : 'gallery.currency')
-              | translate: i18n.locale()
-          }}
-          {{ price.amount }}
+          {{ price.amount | price: price.currency : i18n.locale() }}
         </span>
       }
     </div>

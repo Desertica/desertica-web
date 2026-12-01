@@ -35,6 +35,7 @@ import { CatalogTour } from '../../../core/catalog/tours';
 import { provideCalendarI18n } from '../../../core/i18n/calendar-i18n';
 import { I18nService } from '../../../core/i18n/i18n';
 import { TranslatePipe } from '../../../core/i18n/translate-pipe';
+import { PricePipe } from '../../../core/booking/price-pipe';
 import { CatalogService } from '../../../core/catalog/catalog';
 import { DEFAULT_BOOKING, DEFAULT_RULES } from '../../../core/cms/booking-defaults';
 import { AnalyticsService } from '../../../core/analytics/analytics';
@@ -90,7 +91,7 @@ function partyMaxValidator(max: number): ValidatorFn {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
-    TranslatePipe,
+    PricePipe, TranslatePipe,
     NgIcon,
     HlmButton,
     HlmCardImports,
@@ -112,8 +113,7 @@ function partyMaxValidator(max: number): ValidatorFn {
         @if (duePrice() !== null) {
           <p id="tour-due" class="font-heading text-2xl tracking-wide">
             {{ 'gallery.from' | translate: i18n.locale() }}
-            {{ 'gallery.currency' | translate: i18n.locale() }}
-            {{ duePrice() }}
+            {{ duePrice()! | price: 'USD' : i18n.locale() }}
           </p>
         }
       </div>
@@ -294,8 +294,7 @@ function partyMaxValidator(max: number): ValidatorFn {
                 }}</span>
                 @if (fullPrice() !== null) {
                   <span id="tour-pay-full-amount">
-                    {{ 'gallery.currency' | translate: i18n.locale() }}
-                    {{ fullPrice() }}
+                    {{ fullPrice()! | price: 'USD' : i18n.locale() }}
                   </span>
                 }
               </span>
@@ -308,8 +307,7 @@ function partyMaxValidator(max: number): ValidatorFn {
                 <span class="text-sm font-medium tracking-wide uppercase">{{ depositTitle() }}</span>
                 @if (depositPrice() !== null) {
                   <span id="tour-pay-deposit-amount">
-                    {{ 'gallery.currency' | translate: i18n.locale() }}
-                    {{ depositPrice() }}
+                    {{ depositPrice()! | price: 'USD' : i18n.locale() }}
                   </span>
                 }
               </span>

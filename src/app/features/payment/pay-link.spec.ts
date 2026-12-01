@@ -56,7 +56,7 @@ describe('PayLink', () => {
 
     expect(mock?.calls[0]?.path).toBe('/public/payment-links/link-token-1');
     expect(root.querySelector('#pay-reference')?.textContent).toBe('DES-2026-0001');
-    expect(root.querySelector('#pay-amount')?.textContent).toBe('$126.40');
+    expect(root.querySelector('#pay-amount')?.textContent).toBe('US$\u00a0126.40');
     expect(root.textContent).toContain('Remaining balance');
     expect(root.textContent).toContain('Dune buggy');
     expect(root.textContent).toContain('Card (Culqi)');

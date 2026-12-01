@@ -7,11 +7,12 @@ import { TourPrices } from '../catalog/tour-prices';
 import { CurrencyService } from '../currency/currency';
 import { I18nService } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/translate-pipe';
+import { PricePipe } from '../booking/price-pipe';
 
 @Component({
   selector: 'app-tour-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, TranslatePipe, HlmCardImports],
+  imports: [NgOptimizedImage, PricePipe, TranslatePipe, HlmCardImports],
   styleUrl: './tour-card.css',
   host: {
     class: 'tour-card block w-full',
@@ -48,11 +49,7 @@ import { TranslatePipe } from '../i18n/translate-pipe';
               {{ 'gallery.from' | translate: i18n.locale() }}
             </p>
             <p class="font-heading text-2xl tracking-wide">
-              {{
-                (price.currency === 'PEN' ? 'gallery.currencyPen' : 'gallery.currency')
-                  | translate: i18n.locale()
-              }}
-              {{ price.amount }}
+              {{ price.amount | price: price.currency : i18n.locale() }}
             </p>
           </div>
         }

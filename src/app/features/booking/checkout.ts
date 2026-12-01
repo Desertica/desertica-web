@@ -40,7 +40,7 @@ import { PurchaseTracker } from '../../core/analytics/purchase';
 import { PUBLIC_CONFIG } from '../../core/config/public-config';
 import { CulqiLoader } from '../../core/payments/culqi-loader';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronDown, lucideLock } from '@ng-icons/lucide';
+import { lucideChevronDown, lucideClock, lucideLock } from '@ng-icons/lucide';
 import { PaymentStep, type PaymentOutcome } from '../payment/payment-step';
 import { CheckoutSummary, amountToday } from './checkout-summary';
 import { CartService } from '../../core/booking/cart';
@@ -128,7 +128,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
     PaymentStep,
     CheckoutSummary,
   ],
-  providers: [provideIcons({ lucideChevronDown, lucideLock })],
+  providers: [provideIcons({ lucideChevronDown, lucideClock, lucideLock })],
   template: `
     <section class="mx-auto max-w-6xl px-4 pt-6 pb-44 sm:px-6 lg:pt-10 lg:pb-16">
       @if (!summary() || (!flow.hold() && !booked())) {
@@ -157,7 +157,9 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
             <span class="flex shrink-0 flex-col items-end">
               <span class="font-medium tabular-nums">{{ money(today()) }}</span>
               @if (!booked()) {
-                <span class="text-muted-foreground text-xs tabular-nums" aria-hidden="true">{{ countdown() }}</span>
+                <span class="text-muted-foreground inline-flex items-center gap-1 text-xs tabular-nums" [class.text-destructive]="flow.secondsLeft() <= 60" aria-hidden="true"
+                  ><ng-icon name="lucideClock" aria-hidden="true" />{{ countdown() }}</span
+                >
               }
             </span>
           </summary>
@@ -166,17 +168,24 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
 
         <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-10">
           <div class="flex min-w-0 flex-col gap-6">
-            <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
-            @if (!booked()) {
-              <p
-                id="checkout-timer"
-                role="timer"
-                [class]="flow.secondsLeft() <= 60 ? 'text-destructive text-sm font-medium' : 'text-muted-foreground text-sm'"
-              >
-                {{ 'checkout.holdLeft' | translate: i18n.locale() }}
-                {{ countdown() }}
-              </p>
-            }
+            <!-- The hold countdown as a small pill beside the title (phones: in the sticky summary bar; here only for screen readers). -->
+            <div class="flex items-center justify-between gap-4">
+              <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
+              @if (!booked()) {
+                <p
+                  id="checkout-timer"
+                  role="timer"
+                  class="border-border inline-flex shrink-0 items-center gap-1.5 border px-3 py-1 text-sm font-medium tabular-nums max-lg:sr-only"
+                  [class.text-destructive]="flow.secondsLeft() <= 60"
+                  [class.border-destructive]="flow.secondsLeft() <= 60"
+                  [attr.title]="'checkout.holdLeft' | translate: i18n.locale()"
+                >
+                  <ng-icon name="lucideClock" [class.text-tierra]="flow.secondsLeft() > 60" aria-hidden="true" />
+                  <span class="sr-only">{{ 'checkout.holdLeft' | translate: i18n.locale() }}</span>
+                  {{ countdown() }}
+                </p>
+              }
+            </div>
 
         @if (flow.expired() && !booked()) {
           <div role="alert" class="flex flex-col gap-3" id="checkout-expired">

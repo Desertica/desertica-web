@@ -4,13 +4,19 @@ export const BUSINESS_TIME_ZONE = 'America/Lima';
 
 const NUMBER_LOCALE: Record<AppLocale, string> = { en: 'en-US', es: 'es-PE' };
 
-/** Formats an API amount in minor units (`7900`) as money (`US$79.00`). */
+const CURRENCY_PREFIX: Record<string, string> = { USD: 'US$', PEN: 'S/' };
+
+/**
+ * The one price format of the site, from an amount in minor units: `US$ 45`, `US$ 13.50`, `S/ 1,250`.
+ * Decimals only when there are cents; the prefix is the same in both languages, as in Peru.
+ */
 export function formatMoney(cents: number, currency: string, locale: AppLocale): string {
-  return new Intl.NumberFormat(NUMBER_LOCALE[locale], {
-    style: 'currency',
-    currency,
-    currencyDisplay: currency === 'USD' ? 'narrowSymbol' : 'symbol',
+  const whole = cents % 100 === 0;
+  const amount = new Intl.NumberFormat(NUMBER_LOCALE[locale], {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
   }).format(cents / 100);
+  return `${CURRENCY_PREFIX[currency] ?? currency}\u00a0${amount}`;
 }
 
 function lima(iso: string, options: Intl.DateTimeFormatOptions, locale: string): string {

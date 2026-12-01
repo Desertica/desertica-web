@@ -110,8 +110,8 @@ describe('PaymentStep', () => {
       await setup();
       const usd = await mount();
       expect(usd.root.textContent).toContain('Card (Culqi)');
-      expect(usd.root.textContent).toContain('Full amount · $158.00');
-      expect(usd.root.textContent).toContain('Deposit · $31.60');
+      expect(usd.root.textContent).toContain('Full amount · US$\u00a0158');
+      expect(usd.root.textContent).toContain('Deposit · US$\u00a031.60');
       TestBed.resetTestingModule();
 
       await setup();

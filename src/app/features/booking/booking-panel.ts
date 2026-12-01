@@ -404,12 +404,12 @@ const DEPARTURE_CARDS = 4;
           </div>
 
           @if (quote(); as current) {
-            <!-- How much to pay now is chosen once, in the checkout; here the total and two reasons to book now. -->
+            <!-- How much to pay now is chosen once, in the checkout; here the total and two reasons to book. -->
             <div class="flex flex-col gap-1" id="booking-quote">
               <p class="flex items-baseline justify-between gap-3">
                 <span class="text-sm">{{ 'booking.total' | translate: i18n.locale() }}</span>
                 <span class="font-medium tabular-nums" id="booking-total"
-                  >{{ short(current.totalCents, current.currency)
+                  >{{ money(current.totalCents, current.currency)
                   }}<span class="text-muted-foreground" aria-hidden="true">*</span></span
                 >
               </p>
@@ -568,7 +568,7 @@ const DEPARTURE_CARDS = 4;
                   ? ('booking.holding' | translate: i18n.locale())
                   : ('tour.book' | translate: i18n.locale()) +
                     ' ' +
-                    short(current.totalCents, current.currency)
+                    money(current.totalCents, current.currency)
               }}</span>
               @if (!holding() && current.depositCents > 0) {
                 <span class="text-[0.7rem] font-normal tracking-normal normal-case opacity-90" id="booking-bar-deposit">{{
@@ -636,10 +636,10 @@ export class BookingPanel {
   protected readonly quoting = signal(false);
   protected readonly quoteFailed = signal(false);
   protected readonly holding = signal(false);
-  /** Lowest adult price among the loaded departures, as on the tour cards (\$USD 45). */
+  /** Lowest adult price among the loaded departures, as on the tour cards (US$ 45). */
   protected readonly fromLabel = computed(() => {
     const prices = this.departures().map((d) => d.price.adultCents);
-    return prices.length ? this.short(Math.min(...prices), this.currency()) : '';
+    return prices.length ? this.money(Math.min(...prices), this.currency()) : '';
   });
   private readonly turnstile = viewChild(Turnstile);
   /** The API holds seats only with a solved Turnstile challenge when the site key is configured. */
@@ -940,21 +940,16 @@ export class BookingPanel {
     return limaTime(departure.startsAt, this.i18n.locale());
   }
 
-  /** `$USD 45` / `S/PEN 165`, the format of the tour cards and of the WhatsApp form. */
   /** A deposit sentence of `quote`, with its percent, today's amount and the rest. */
   protected deposit(
     key: string,
     quote: { totalCents: number; depositCents: number; currency: string },
   ): string {
     return depositText(this.i18n.t(key), quote.totalCents, quote.depositCents, (cents) =>
-      this.short(cents, quote.currency),
+      this.money(cents, quote.currency),
     );
   }
 
-  protected short(cents: number, currency: string): string {
-    const amount = cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
-    return `${currency === 'PEN' ? 'S/PEN' : '$USD'} ${amount}`;
-  }
 
   protected dateLabel(): string {
     const date = this.date();
@@ -977,13 +972,13 @@ export class BookingPanel {
     return `${limaDateLong(item.startsAt, this.i18n.locale())} · ${limaTime(item.startsAt, this.i18n.locale())}`;
   }
 
-  /** `1 adulto · Grupo · Español · $USD 45` for an item already in the trip. */
+  /** `1 adulto · Grupo · Español · US$ 45` for an item already in the trip. */
   protected tripDetails(item: BookingSelection): string {
     return [
       this.peopleSummary(item.adults, item.children),
       this.i18n.t(item.format === 'PRIVATE' ? 'tour.private' : 'tour.shared'),
       this.i18n.t(`lang.${item.language}`),
-      this.short(item.quote.totalCents, item.currency),
+      this.money(item.quote.totalCents, item.currency),
     ].join(' · ');
   }
 
@@ -1026,7 +1021,7 @@ export class BookingPanel {
     };
   }
 
-  /** `15/12/2026 · 09:00 · 2 adultos · $USD 90` in the summary sheet of the mobile bar. */
+  /** `15/12/2026 · 09:00 · 2 adultos · US$ 90` in the summary sheet of the mobile bar. */
   protected addedLine(): string {
     const departure = this.departure();
     const quote = this.quote();
@@ -1035,7 +1030,7 @@ export class BookingPanel {
           this.dateLabel(),
           this.time(departure),
           this.peopleSummary(),
-          this.short(quote.totalCents, quote.currency),
+          this.money(quote.totalCents, quote.currency),
         ].join(' · ')
       : '';
   }

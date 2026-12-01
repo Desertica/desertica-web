@@ -80,7 +80,7 @@ describe('TourBook', () => {
 
     expect(compiled.querySelector('[hlmCardTitle]')).toBeNull();
     expect(compiled.querySelector('#tour-due')?.textContent).toContain('FROM');
-    expect(compiled.querySelector('#tour-due')?.textContent).toContain('$USD');
+    expect(compiled.querySelector('#tour-due')?.textContent).toContain('US$');
     expect(compiled.querySelector('#tour-due')?.textContent).toContain(String(PRICE));
     expect(compiled.querySelector('hlm-date-picker')).not.toBeNull();
     expect(compiled.querySelector('#tour-date')).not.toBeNull();

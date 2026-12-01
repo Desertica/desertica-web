@@ -88,8 +88,8 @@ describe('CheckoutPayment', () => {
     expect(root.querySelector('#payment-reference')?.textContent).toBe('DES-2026-0001');
     expect(root.textContent).toContain('Card (Culqi)');
     // The deposit is the API's number, not a rate computed here.
-    expect(root.textContent).toContain('Full amount · $158.00');
-    expect(root.textContent).toContain('Deposit · $31.60');
+    expect(root.textContent).toContain('Full amount · US$\u00a0158');
+    expect(root.textContent).toContain('Deposit · US$\u00a031.60');
   });
 
   it('pays, waits for the API to report it, then publishes purchase once with the numbered id', async () => {

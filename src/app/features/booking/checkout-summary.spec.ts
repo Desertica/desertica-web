@@ -41,14 +41,14 @@ describe('CheckoutSummary', () => {
     expect(text).toContain('English');
     expect(text).toContain('2 adults');
     expect(text).toContain('Plaza de Armas, Ica');
-    expect(text).toContain('2 × $79.00');
-    expect(text).toContain('$158.00');
+    expect(text).toContain('2 × US$ 79');
+    expect(text).toContain('US$ 158');
     expect(text).not.toContain('You pay today');
   });
 
   it('splits today and the rest with a deposit', () => {
     const text = mount('DEPOSIT');
-    expect(text).toMatch(/You pay today ?\$31\.60/);
-    expect(text).toMatch(/Left to pay ?\$126\.40/);
+    expect(text).toMatch(/You pay today ?US\$ 31\.60/);
+    expect(text).toMatch(/Left to pay ?US\$\s126\.40/);
   });
 });

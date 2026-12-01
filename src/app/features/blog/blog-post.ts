@@ -10,6 +10,7 @@ import { ContentBody } from '../../core/cms/content-body';
 import { CurrencyService } from '../../core/currency/currency';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
+import { PricePipe } from '../../core/booking/price-pipe';
 import { blogPostingLd } from '../../core/seo/json-ld';
 import { usePageMeta } from '../../core/seo/page-meta';
 import { SeoService } from '../../core/seo/seo';
@@ -25,7 +26,7 @@ import { BlogCardView } from './blog-card';
     NgOptimizedImage,
     RouterLink,
     HlmButton,
-    TranslatePipe,
+    PricePipe, TranslatePipe,
     ContentBody,
     NotFound,
     BlogCardView,
@@ -161,11 +162,7 @@ import { BlogCardView } from './blog-card';
                 @if (tour.price; as price) {
                   <p class="text-muted-foreground text-sm">
                     {{ 'blog.from' | translate: i18n.locale() }}
-                    {{
-                      (price.currency === 'PEN' ? 'gallery.currencyPen' : 'gallery.currency')
-                        | translate: i18n.locale()
-                    }}
-                    {{ price.amount }}
+                    {{ price.amount | price: price.currency : i18n.locale() }}
                   </p>
                 }
                 <a hlmBtn size="sm" class="mt-2" [routerLink]="tour.path">{{

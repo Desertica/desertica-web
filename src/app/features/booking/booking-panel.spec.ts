@@ -166,7 +166,7 @@ describe('BookingPanel', () => {
       currency: 'USD',
     });
     const total = fixture.nativeElement.querySelector('#booking-total') as HTMLElement;
-    expect(total.textContent).toContain('$USD 158');
+    expect(total.textContent).toMatch(/US\$\s158/);
     expect(text(fixture.nativeElement)).toContain('09:00');
 
     internals.bump('adults', 1);
@@ -240,7 +240,7 @@ describe('BookingPanel', () => {
     expect(root.querySelector('#booking-tax-note')?.textContent).toContain('(*)');
     expect(root.querySelector('[for="booking-pay-deposit"]')).toBeNull();
     expect(text(root.querySelector('#booking-deposit')!)).toContain('20%');
-    expect(text(root.querySelector('#booking-deposit')!)).toContain('$USD 31.60');
+    expect(text(root.querySelector('#booking-deposit')!)).toContain('US$ 31.60');
     expect(text(root.querySelector('#booking-date-change')!)).toMatch(/24 h/);
 
     (root.querySelector('#booking-continue') as HTMLButtonElement).click();
@@ -265,7 +265,7 @@ describe('BookingPanel', () => {
     expect(item.querySelector('img')).not.toBeNull();
     expect(text(item)).toContain('09:00');
     expect(text(item)).toContain('1 adult · Group');
-    expect(text(item)).toContain('$USD 158');
+    expect(text(item)).toContain('US$ 158');
     expect(root.querySelector('#booking-view-cart')?.getAttribute('href')).toMatch(/\/cart$/);
   });
 
@@ -332,7 +332,7 @@ describe('BookingPanel', () => {
     await settle(fixture);
     expect(document.querySelector('#booking-bar')?.closest('app-booking-panel')).toBeNull();
     expect(document.querySelector('#booking-bar-summary')).not.toBeNull();
-    expect(text(document.querySelector('#booking-bar-book')!)).toContain('Book $USD 158');
+    expect(text(document.querySelector('#booking-bar-book')!)).toContain('Book US$ 158');
 
     (document.querySelector('#booking-bar-book') as HTMLButtonElement).click();
     await settle(fixture);

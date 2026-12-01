@@ -12,12 +12,13 @@ import { NotFound } from '../not-found/not-found';
 import { ContentBody } from '../../core/cms/content-body';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
+import { PricePipe } from '../../core/booking/price-pipe';
 import { usePageMeta } from '../../core/seo/page-meta';
 
 @Component({
   selector: 'app-product-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, RouterLink, TranslatePipe, ContentBody, NotFound],
+  imports: [NgOptimizedImage, RouterLink, PricePipe, TranslatePipe, ContentBody, NotFound],
   template: `
     @if (product(); as data) {
       <article class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
@@ -44,7 +45,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
             <h1 class="font-heading text-4xl">{{ data.title }}</h1>
             @if (data.price !== undefined) {
               <p class="mt-3 text-xl">
-                {{ 'gallery.currency' | translate: i18n.locale() }} {{ data.price }}
+                {{ data.price | price: 'USD' : i18n.locale() }}
               </p>
             }
             @if (data.description) {

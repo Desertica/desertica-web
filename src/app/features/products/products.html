@@ -22,7 +22,7 @@
           }
           @if (product.price !== undefined) {
             <p class="mt-2">
-              {{ 'gallery.currency' | translate: i18n.locale() }} {{ product.price }}
+              {{ product.price | price: 'USD' : i18n.locale() }}
             </p>
           }
         </a>

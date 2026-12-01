@@ -31,7 +31,7 @@ describe('TourHeading price', () => {
     await fixture.whenStable();
     const text = () => (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
 
-    expect(text()).toContain('$USD 79');
+    expect(text()).toContain('US$ 79');
     expect(text()).not.toContain('290');
     expect(text()).toContain('2 HOURS');
     expect(text()).toContain('ES / EN');
@@ -40,8 +40,8 @@ describe('TourHeading price', () => {
     TestBed.inject(CurrencyService).set('PEN');
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(text()).toContain('S/PEN 290');
-    expect(text()).not.toContain('$USD 79');
+    expect(text()).toMatch(/S\/\s290/);
+    expect(text()).not.toContain('US$ 79');
   });
 
   it('hides duration, languages, format and price when the API has none', async () => {
