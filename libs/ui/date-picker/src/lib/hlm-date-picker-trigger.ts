@@ -79,7 +79,7 @@ export class HlmDatePickerTrigger implements BrnDatePickerTriggerBase {
   public readonly userClass = input<ClassValue>('', { alias: 'class' });
   protected readonly _computedClass = computed(() =>
     hlm(
-      'data-placeholder:text-muted-foreground border-input bg-transparent hover:bg-transparent h-9 w-full justify-between rounded-3xl px-3 font-normal shadow-none',
+      'data-placeholder:text-muted-foreground border-input bg-card hover:bg-card h-9 w-full justify-between rounded-3xl px-3 font-normal shadow-none',
       this.userClass(),
     ),
   );

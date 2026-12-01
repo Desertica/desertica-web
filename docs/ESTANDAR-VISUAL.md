@@ -119,7 +119,7 @@ Decisión del dueño (30-11-2026): toda la web usa el estilo "lyra" de Spartan. 
 - **Esquinas rectas en todo**: `--radius: 0` en `styles.css`. Toda la escala `rounded-sm` … `rounded-4xl` de Spartan es un múltiplo de ese valor, así que las clases que traen `libs/ui` y las de la web quedan rectas sin tocarlas. No se añade ningún radio nuevo a mano.
 - **Redondo solo lo que es un icono o una señal**: `rounded-full` en botones de icono sobre fotos (visor), el botón flotante de WhatsApp, el número del carrito, el círculo de icono de un estado vacío y las rayitas de la navegación.
 - **Tarjetas con borde, sin sombra**: `hlmCard` lleva `ring-1 ring-border`. La sombra se queda solo en lo que flota (menús, popovers, diálogos, el aviso de cookies y el "papel" legal).
-- **Campos con borde visible y fondo transparente**: `border-input` (`--input`, un tono más oscuro que `--border`) en input, textarea, select, date picker, combobox y en las tarjetas de opción hechas sobre `hlm-radio-group`.
+- **Campos con borde visible y fondo blanco** (`bg-card`, para que sobre el fondo crema se lean como campos): `border-input` (`--input`, un tono más oscuro que `--border`) en input, textarea, select, date picker, combobox y en las tarjetas de opción hechas sobre `hlm-radio-group`.
 
 ## 5. Botones
 

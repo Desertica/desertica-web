@@ -29,7 +29,7 @@ export class HlmComboboxChips {
   constructor() {
     classes(
       () =>
-        'bg-transparent focus-within:border-ring focus-within:ring-ring/30 has-data-[matches-spartan-invalid=true]:ring-destructive/20 dark:has-data-[matches-spartan-invalid=true]:ring-destructive/40 has-data-[matches-spartan-invalid=true]:border-destructive dark:has-data-[matches-spartan-invalid=true]:border-destructive/50 flex min-h-9 flex-wrap items-center gap-1.5 rounded-3xl border border-input bg-clip-padding px-3 py-1.5 text-sm transition-[color,box-shadow,background-color] focus-within:ring-3 has-data-[matches-spartan-invalid=true]:ring-3 has-data-[slot=combobox-chip]:px-1.5',
+        'bg-card focus-within:border-ring focus-within:ring-ring/30 has-data-[matches-spartan-invalid=true]:ring-destructive/20 dark:has-data-[matches-spartan-invalid=true]:ring-destructive/40 has-data-[matches-spartan-invalid=true]:border-destructive dark:has-data-[matches-spartan-invalid=true]:border-destructive/50 flex min-h-9 flex-wrap items-center gap-1.5 rounded-3xl border border-input bg-clip-padding px-3 py-1.5 text-sm transition-[color,box-shadow,background-color] focus-within:ring-3 has-data-[matches-spartan-invalid=true]:ring-3 has-data-[slot=combobox-chip]:px-1.5',
     );
   }
 }
