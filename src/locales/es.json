@@ -432,7 +432,8 @@
     "view": "Ver carrito",
     "add": "Agregar al carrito",
     "keepBrowsing": "Seguir viendo tours",
-    "changeDate": "Cambiar fecha"
+    "changeDate": "Cambiar fecha",
+    "policy": "Ver política"
   },
   "calendar": {
     "previousMonth": "Ir al mes anterior",

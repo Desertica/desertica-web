@@ -2,10 +2,9 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideMap } from '@ng-icons/lucide';
+import { lucideCheck, lucideMap, lucideTrash2 } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
-import { CancellationNote } from './cancellation-note';
 import { BookingApi } from '../../core/api/booking-api';
 import { BookingFlow, holdErrorKey, type BookingSelection } from '../../core/booking/booking-flow';
 import { CartService } from '../../core/booking/cart';
@@ -26,8 +25,8 @@ import { usePageMeta } from '../../core/seo/page-meta';
 @Component({
   selector: 'app-cart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CancellationNote, NgIcon, NgOptimizedImage, RouterLink, TranslatePipe, HlmButton, HlmCardImports, TourCard, Turnstile],
-  providers: [provideIcons({ lucideMap })],
+  imports: [NgIcon, NgOptimizedImage, RouterLink, TranslatePipe, HlmButton, HlmCardImports, TourCard, Turnstile],
+  providers: [provideIcons({ lucideCheck, lucideMap, lucideTrash2 })],
   template: `
     <section class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:px-6">
       <h1 class="font-heading text-3xl">{{ 'cart.title' | translate: i18n.locale() }}</h1>
@@ -76,7 +75,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
         <ul class="flex flex-col gap-4">
           @for (item of cart.items(); track item.departureId) {
             <li hlmCard>
-              <div hlmCardContent class="flex flex-col gap-4 sm:flex-row sm:items-start">
+              <div hlmCardContent class="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-3 sm:grid-cols-[auto_1fr_auto]">
                 @if (image(item); as src) {
                   <img [ngSrc]="src" alt="" width="96" height="96" class="size-20 shrink-0 rounded-2xl object-cover sm:size-24" />
                 }
@@ -95,12 +94,13 @@ import { usePageMeta } from '../../core/seo/page-meta';
                     }
                   </div>
                 </div>
-                <div class="flex flex-col items-start gap-2 sm:items-end">
+                <!-- phones: price and actions in one row under the item; from sm, a column on the right -->
+                <div class="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:flex-col sm:items-end">
                   <p class="font-medium tabular-nums">{{ money(item.quote.totalCents, item.currency) }}</p>
                   <div class="flex flex-wrap gap-2">
                     <a hlmBtn size="sm" variant="ghost" [routerLink]="['/tours', item.tourSlug]">{{ 'cart.changeDate' | translate: i18n.locale() }}</a>
-                    <button hlmBtn type="button" size="sm" variant="outline" (click)="cart.remove(item.departureId)">
-                      {{ 'cart.remove' | translate: i18n.locale() }}
+                    <button hlmBtn type="button" size="icon-sm" variant="ghost" class="text-muted-foreground hover:text-destructive" (click)="cart.remove(item.departureId)" [attr.aria-label]="('cart.remove' | translate: i18n.locale()) + ': ' + (title(item) | translate: i18n.locale())">
+                      <ng-icon name="lucideTrash2" aria-hidden="true" />
                     </button>
                     @if (cart.items().length > 1) {
                       <button hlmBtn type="button" size="sm" [disabled]="blocked()" (click)="reserve(item)">
@@ -124,7 +124,11 @@ import { usePageMeta } from '../../core/seo/page-meta';
               </p>
             }
             <p class="text-muted-foreground text-xs" id="cart-tax-note"><span aria-hidden="true">(*) </span>{{ 'booking.taxIncluded' | translate: i18n.locale() }}</p>
-            <app-cancellation-note id="cart-cancellation" />
+            <!-- One reassuring line; the full policy is shown and accepted in the checkout, before paying. -->
+            <p class="flex items-start gap-2 text-sm" id="cart-cancellation">
+              <ng-icon name="lucideCheck" class="text-tierra mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{{ 'booking.dateChangePerk' | translate: i18n.locale() }} <a routerLink="/cancellation" target="_blank" class="text-muted-foreground underline underline-offset-4">{{ 'cart.policy' | translate: i18n.locale() }}</a></span>
+            </p>
             <app-turnstile (tokenChange)="captcha.set($event)" />
             @if (cart.items().length === 1) {
               <button hlmBtn type="button" class="w-full" [disabled]="blocked()" (click)="reserve(cart.items()[0]!)">

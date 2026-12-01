@@ -432,7 +432,8 @@
     "view": "View cart",
     "add": "Add to cart",
     "keepBrowsing": "Keep browsing tours",
-    "changeDate": "Change date"
+    "changeDate": "Change date",
+    "policy": "See policy"
   },
   "calendar": {
     "previousMonth": "Go to the previous month",

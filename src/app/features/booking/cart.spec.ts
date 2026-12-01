@@ -84,6 +84,17 @@ describe('Cart page', () => {
     localStorage.clear();
   });
 
+  it('removes an item with a labelled trash button and sums up the policy in one line', async () => {
+    const { fixture, cart, el } = await mount([selection()]);
+    expect(el.querySelector('#cart-cancellation')?.textContent).toMatch(/24 h/);
+    expect(el.querySelector('#cart-cancellation a')?.getAttribute('href')).toBe('/cancellation');
+
+    const remove = [...el.querySelectorAll('button')].find((b) => /^(Remove|Quitar):/.test(b.getAttribute('aria-label') ?? ''));
+    remove!.click();
+    fixture.detectChanges();
+    expect(cart.items()).toHaveLength(0);
+  });
+
   it('holds the seats and goes to checkout when the price has not changed, keeping the item in the cart', async () => {
     const { fixture, cart, el } = await mount([selection()]);
     await click(fixture, el, /Continue to checkout|Continuar al pago/i);
