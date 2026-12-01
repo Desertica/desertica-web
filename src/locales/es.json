@@ -422,6 +422,8 @@
     "remove": "Quitar",
     "reserveOne": "Reservar este tour",
     "multiNote": "Por ahora el pago es de un tour a la vez: usa «Reservar este tour» en el que quieras pagar primero.",
+    "adults": "adultos",
+    "children": "niños",
     "open": "Abrir carrito",
     "priceChanged": "El precio cambió. Revisa el nuevo total y vuelve a reservar.",
     "unavailable": "Esta salida ya no está disponible. Quítala y elige otra fecha.",
