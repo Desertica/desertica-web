@@ -83,19 +83,20 @@ import { usePageMeta } from '../../core/seo/page-meta';
                   <h2 class="font-heading text-xl">{{ title(item) | translate: i18n.locale() }}</h2>
                   <p>{{ date(item) }} · {{ time(item) }}</p>
                   <p class="text-muted-foreground">{{ details(item) }}</p>
-                  <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    @for (kind of partyKinds; track kind) {
-                      <div class="flex items-center gap-2">
-                        <span class="text-muted-foreground">{{ (kind === 'adults' ? 'cart.adults' : 'cart.children') | translate: i18n.locale() }}</span>
-                        <button type="button" hlmBtn size="icon-sm" variant="outline" [disabled]="busy() || !canChange(item, kind, -1)" (click)="changeParty(item, kind, -1)" [attr.aria-label]="('booking.fewer' | translate: i18n.locale()) + ': ' + (title(item) | translate: i18n.locale())">−</button>
-                        <span class="w-5 text-center tabular-nums">{{ item[kind] }}</span>
-                        <button type="button" hlmBtn size="icon-sm" variant="outline" [disabled]="busy() || !canChange(item, kind, 1)" (click)="changeParty(item, kind, 1)" [attr.aria-label]="('booking.more' | translate: i18n.locale()) + ': ' + (title(item) | translate: i18n.locale())">+</button>
-                      </div>
-                    }
-                  </div>
                 </div>
-                <!-- phones: price and actions in one row under the item; from sm, a column on the right -->
-                <div class="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:flex-col sm:items-end">
+                <!-- people: under the date, aligned with the title; from sm it also takes the space under the price so both steppers (with ages) fit on one line -->
+                <div class="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:col-[2/-1] sm:row-start-2">
+                  @for (kind of partyKinds; track kind) {
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-muted-foreground max-sm:min-w-28">{{ (kind === 'adults' ? 'tour.adultsAge' : 'tour.childrenAge') | translate: i18n.locale() }}</span>
+                      <button type="button" hlmBtn size="icon-sm" variant="outline" [disabled]="busy() || !canChange(item, kind, -1)" (click)="changeParty(item, kind, -1)" [attr.aria-label]="('booking.fewer' | translate: i18n.locale()) + ': ' + (title(item) | translate: i18n.locale())">−</button>
+                      <span class="w-5 text-center tabular-nums">{{ item[kind] }}</span>
+                      <button type="button" hlmBtn size="icon-sm" variant="outline" [disabled]="busy() || !canChange(item, kind, 1)" (click)="changeParty(item, kind, 1)" [attr.aria-label]="('booking.more' | translate: i18n.locale()) + ': ' + (title(item) | translate: i18n.locale())">+</button>
+                    </div>
+                  }
+                </div>
+                <!-- phones: price and actions in one row under the item; from sm, a column at the right -->
+                <div class="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:flex-col sm:items-end">
                   <p class="font-medium tabular-nums">{{ money(item.quote.totalCents, item.currency) }}</p>
                   <div class="flex flex-wrap gap-2">
                     <a hlmBtn size="sm" variant="ghost" [routerLink]="['/tours', item.tourSlug]">{{ 'cart.changeDate' | translate: i18n.locale() }}</a>
@@ -215,17 +216,14 @@ export class Cart {
     return this.catalog.tourById(item.tourSlug)?.titleKey ?? item.tourSlug;
   }
 
+  /** `Martes, 1 de diciembre de 2026`: the weekday starts the line, so it takes a capital. */
   protected date(item: BookingSelection): string {
-    return limaDateLong(item.startsAt, this.i18n.locale());
+    const text = limaDateLong(item.startsAt, this.i18n.locale());
+    return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
   protected time(item: BookingSelection): string {
     return limaTime(item.startsAt, this.i18n.locale());
-  }
-
-  protected people(item: BookingSelection): string {
-    const adults = `${item.adults} ${this.i18n.t('cart.adults')}`;
-    return item.children ? `${adults}, ${item.children} ${this.i18n.t('cart.children')}` : adults;
   }
 
   protected money(cents: number, currency: string): string {
