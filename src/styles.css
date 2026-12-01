@@ -101,7 +101,8 @@
   --chart-3: oklch(0.775 0.06 78.704);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
+  /* Spartan "lyra": square corners everywhere; the whole rounded-* scale is a multiple of this. */
+  --radius: 0;
   --background: oklch(0.98 0.006 84.566);
   --foreground: oklch(0.271 0.014 81.671);
   --card: oklch(1 0 0);
@@ -118,7 +119,7 @@
   --accent-foreground: oklch(0.271 0.014 81.671);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.9 0.016 80);
-  --input: oklch(0.9 0.016 80);
+  --input: oklch(0.82 0.022 80);
   --ring: oklch(0.502 0.07 125.689);
   --tierra: oklch(0.53 0.123 37.213);
   --tierra-foreground: oklch(0.98 0.006 84.566);
@@ -287,7 +288,7 @@ html[data-intro='pending'] app-landing .wordmark-stage {
     max-height: calc(100dvh - 1.5rem);
     width: min(18rem, calc(100vw - 1.5rem));
     max-width: 18rem;
-    border-radius: 1.5rem;
+    border-radius: 0;
     animation-duration: 200ms;
     transition-duration: 200ms;
   }
@@ -316,3 +317,4 @@ html[data-intro='done'] app-landing .wordmark-stage.hero-rest {
   visibility: hidden;
   pointer-events: none;
 }
+

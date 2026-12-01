@@ -86,9 +86,9 @@ describe('TourBook', () => {
     expect(compiled.querySelector('#tour-date')).not.toBeNull();
     expect(compiled.querySelector('[data-slot=card]')?.className).toContain('rounded-4xl');
     expect(compiled.querySelector('[data-slot=card]')?.className).not.toContain('rounded-none');
-    expect(compiled.querySelector('#tour-date')?.className).toContain('bg-input/50');
+    expect(compiled.querySelector('#tour-date')?.className).toContain('border-input');
     expect(compiled.querySelector('#tour-date')?.className).toContain('rounded-3xl');
-    expect(compiled.querySelector('#tour-people')?.className).toContain('bg-input/50');
+    expect(compiled.querySelector('#tour-people')?.className).toContain('border-input');
     expect(compiled.querySelector('#tour-people')?.className).toContain('rounded-3xl');
     expect(compiled.querySelector('#tour-people')?.className).not.toContain('rounded-none');
     expect(compiled.querySelector('#tour-people')?.textContent).toContain('1 adult');

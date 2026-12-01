@@ -453,7 +453,6 @@ describe('mapCms global settings', () => {
     expect(snapshot.theme?.light).toEqual({ primary: 'red' });
     expect(snapshot.theme?.dark).toEqual({ primary: 'blue' });
     expect(snapshot.theme).toMatchObject({
-      radius: 'large',
       fontSans: 'inter',
       fontHeading: 'lora',
       headerSize: 'compact',

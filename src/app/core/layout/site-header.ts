@@ -245,7 +245,9 @@ import { isNavGroup, navItemTrack } from './primary-nav';
                     <div class="flex flex-col gap-1">
                       <button
                         type="button"
-                        class="text-muted-foreground hover:bg-muted hover:text-foreground flex w-full items-center justify-between rounded-3xl px-3 py-2 text-sm font-medium transition-colors"
+                        hlmBtn
+                        variant="ghost"
+                        class="text-muted-foreground h-auto w-full justify-between px-3 py-2"
                         [attr.aria-expanded]="mobileToursOpen()"
                         aria-controls="mobile-tours-panel"
                         id="mobile-tours-trigger"

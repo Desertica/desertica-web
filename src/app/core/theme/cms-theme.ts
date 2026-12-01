@@ -29,14 +29,6 @@ export const FONT_STACKS: Readonly<Record<string, string>> = {
   system: SYSTEM_FONTS,
 };
 
-export const RADIUS_VALUES: Readonly<Record<string, string>> = {
-  none: '0',
-  small: '0.25rem',
-  medium: '0.625rem',
-  large: '1rem',
-  full: '1.5rem',
-};
-
 /** Header height at the three breakpoints (base, >=640px, >=1024px). */
 export const HEADER_SIZES: Readonly<Record<string, readonly [string, string, string]>> = {
   compact: ['3rem', '3.5rem', '4rem'],
@@ -118,19 +110,11 @@ function fontStack(choice: string | undefined): string | undefined {
   return FONT_STACKS[value] ?? (/[,'"]/.test(value) ? value : undefined);
 }
 
-function radiusValue(choice: string | undefined): string | undefined {
-  const value = safe(choice);
-  return value
-    ? (RADIUS_VALUES[value] ?? (/^\d*\.?\d+(rem|em|px)$/.test(value) ? value : undefined))
-    : undefined;
-}
-
 /** CSS that overrides the design tokens in `styles.css` with the values edited in Strapi. */
 export function buildThemeCss(theme: ThemeSettings): string {
   const root = [...declarations(theme.light)];
   const sizes = theme.headerSize ? HEADER_SIZES[theme.headerSize] : undefined;
   const extras: [string, string | undefined][] = [
-    ['--radius', radiusValue(theme.radius)],
     ['--font-sans', fontStack(theme.fontSans)],
     ['--font-heading', fontStack(theme.fontHeading)],
     ['--header-h', sizes?.[0]],

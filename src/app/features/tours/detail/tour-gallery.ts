@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { lucideChevronLeft, lucideChevronRight, lucideX } from '@ng-icons/lucide';
 import { I18nService } from '../../../core/i18n/i18n';
 import { TranslatePipe } from '../../../core/i18n/translate-pipe';
@@ -17,7 +18,7 @@ import { TranslatePipe } from '../../../core/i18n/translate-pipe';
 @Component({
   selector: 'app-tour-gallery',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, NgIcon, TranslatePipe],
+  imports: [NgOptimizedImage, NgIcon, HlmButton, TranslatePipe],
   providers: [provideIcons({ lucideChevronLeft, lucideChevronRight, lucideX })],
   host: {
     class: 'block w-full',
@@ -79,7 +80,10 @@ import { TranslatePipe } from '../../../core/i18n/translate-pipe';
           />
           <button
             type="button"
-            class="absolute -top-12 right-0 inline-flex size-10 items-center justify-center rounded-full bg-white/15 text-white"
+            hlmBtn
+            variant="ghost"
+            size="icon-lg"
+            class="absolute -top-12 right-0 rounded-full bg-white/15 hover:bg-white/25 text-white hover:text-white"
             [attr.aria-label]="'tour.galleryClose' | translate: i18n.locale()"
             (click)="viewer.close()"
           >
@@ -88,7 +92,10 @@ import { TranslatePipe } from '../../../core/i18n/translate-pipe';
           @if (photos().length > 1) {
             <button
               type="button"
-              class="absolute top-1/2 left-3 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white"
+              hlmBtn
+            variant="ghost"
+            size="icon-lg"
+            class="absolute top-1/2 left-3 rounded-full bg-black/60 hover:bg-black/80 text-white hover:text-white"
               [attr.aria-label]="'tour.galleryPrev' | translate: i18n.locale()"
               (click)="step(-1)"
             >
@@ -96,7 +103,10 @@ import { TranslatePipe } from '../../../core/i18n/translate-pipe';
             </button>
             <button
               type="button"
-              class="absolute top-1/2 right-3 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white"
+              hlmBtn
+            variant="ghost"
+            size="icon-lg"
+            class="absolute top-1/2 right-3 rounded-full bg-black/60 hover:bg-black/80 text-white hover:text-white"
               [attr.aria-label]="'tour.galleryNext' | translate: i18n.locale()"
               (click)="step(1)"
             >

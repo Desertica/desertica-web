@@ -496,7 +496,7 @@ export class Checkout {
 
   protected readonly docTypes = signal<readonly IdDocType[]>(billingDocTypes('BOLETA'));
   protected readonly payOptionClass =
-    'border-transparent bg-input/50 hover:bg-input/80 flex w-full cursor-pointer items-center gap-3 rounded-3xl border px-4 py-3.5 [&:has([data-checked=true])]:border-primary';
+    'border-input hover:bg-muted/50 flex w-full cursor-pointer items-center gap-3 rounded-3xl border px-4 py-3.5 [&:has([data-checked=true])]:border-primary';
 
   protected readonly booked = signal<Booked | null>(null);
   protected readonly paid = signal(false);

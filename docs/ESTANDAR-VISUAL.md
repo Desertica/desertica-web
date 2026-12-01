@@ -112,20 +112,20 @@ Solo la escala de Tailwind (múltiplos de 4 px: `gap-3`, `p-5`, `py-12`…). Val
 
 Elementos del mismo tipo llevan el mismo espaciado en todas las páginas. Si dos formularios separan sus campos distinto, uno está mal.
 
-## 4. Radios (esquinas)
+## 4. Estilo Spartan "lyra": esquinas rectas, bordes finos
 
-| Elemento | Radio |
-|---|---|
-| Botones, tarjetas (`hlmCard`), insignias | `rounded-4xl` (ya viene en `libs/ui`) |
-| Campos, selects, disparadores de menú o calendario, ítems de menú, paneles con borde | `rounded-3xl` (ya viene en `libs/ui`; panel: `border-border rounded-3xl border p-5`) |
-| Botones de icono, botón flotante, puntos, avatares | `rounded-full` |
-| Fotos y vídeos | `rounded-none`: esquinas rectas siempre |
+Decisión del dueño (30-11-2026): toda la web usa el estilo "lyra" de Spartan. Lo fija el código, no el CMS (el campo `radius` del tema en Strapi ya no se lee).
 
-Nada de `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl` o `rounded-2xl` sueltos. Las casillas usan lo que trae `hlm-checkbox`.
+- **Esquinas rectas en todo**: `--radius: 0` en `styles.css`. Toda la escala `rounded-sm` … `rounded-4xl` de Spartan es un múltiplo de ese valor, así que las clases que traen `libs/ui` y las de la web quedan rectas sin tocarlas. No se añade ningún radio nuevo a mano.
+- **Redondo solo lo que es un icono o una señal**: `rounded-full` en botones de icono sobre fotos (visor), el botón flotante de WhatsApp, el número del carrito, el círculo de icono de un estado vacío y las rayitas de la navegación.
+- **Tarjetas con borde, sin sombra**: `hlmCard` lleva `ring-1 ring-border`. La sombra se queda solo en lo que flota (menús, popovers, diálogos, el aviso de cookies y el "papel" legal).
+- **Campos con borde visible y fondo transparente**: `border-input` (`--input`, un tono más oscuro que `--border`) en input, textarea, select, date picker, combobox y en las tarjetas de opción hechas sobre `hlm-radio-group`.
 
 ## 5. Botones
 
-Siempre `hlmBtn` sobre `<button>` o `<a>`. Nunca un botón hecho a mano con `bg-primary … h-10 rounded-4xl px-5`.
+Siempre `hlmBtn` sobre `<button>` o `<a>`. Nunca un botón hecho a mano con `bg-primary … h-10 px-5`.
+
+Texto: `default`, `outline`, `secondary` y `destructive` van en versalitas espaciadas (`text-xs font-semibold tracking-[0.12em] uppercase`, ya viene en `libs/ui`), como las etiquetas de las tarjetas de tour ("4 HORAS"). `ghost` y `link` quedan en minúsculas normales porque viven dentro del texto.
 
 | Variante | Cuándo |
 |---|---|
@@ -275,7 +275,7 @@ Antes, en oscuro: `primary` 3,35:1 y `tierra` 3,58:1 (texto claro sobre color me
 |---|---|
 | Tarjeta de tour (foto cuadrada, degradado, título en mayúsculas, "Desde") | `core/layout/tour-card.ts` |
 | Llamada con foto | `core/layout/photo-cta.ts` |
-| Tarjeta o panel | `hlmCard` + `hlmCardContent` / `border-border rounded-3xl border p-5` |
+| Tarjeta o panel | `hlmCard` + `hlmCardContent` / `border-border border p-5` |
 | Bloque de beneficios con iconos | `features/tours/detail/tour-assurances.ts` |
 | Detalles plegables | `hlm-accordion` (`tour-full-details.ts`) |
 | Insignia (ubicación, etiqueta) | `hlmBadge` |

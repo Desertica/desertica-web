@@ -1,9 +1,9 @@
+import type { ThemeSettings } from '../cms/cms-models';
 import {
   buildThemeCss,
   contrastRatio,
   FONT_STACKS,
   HEADER_SIZES,
-  RADIUS_VALUES,
 } from './cms-theme';
 
 describe('buildThemeCss', () => {
@@ -11,7 +11,6 @@ describe('buildThemeCss', () => {
     const css = buildThemeCss({
       light: { primary: '#5a6b3e', cardForeground: '#111111' },
       dark: { primary: '#7b8f59' },
-      radius: 'large',
       fontSans: 'inter',
       fontHeading: 'playfair-display',
       headerSize: 'tall',
@@ -19,7 +18,7 @@ describe('buildThemeCss', () => {
     });
 
     expect(css).toContain(
-      `:root{--card-foreground:#111111;--primary:#5a6b3e;--radius:1rem;--font-sans:${FONT_STACKS['inter']};--font-heading:${FONT_STACKS['playfair-display']};--header-h:4rem}`,
+      `:root{--card-foreground:#111111;--primary:#5a6b3e;--font-sans:${FONT_STACKS['inter']};--font-heading:${FONT_STACKS['playfair-display']};--header-h:4rem}`,
     );
     expect(css).toContain(':root.dark,.dark{--primary:#7b8f59}');
     expect(css).toContain('@media (min-width:640px){:root{--header-h:5rem}}');
@@ -38,7 +37,6 @@ describe('buildThemeCss', () => {
       'merriweather',
       'system',
     ]);
-    expect(Object.keys(RADIUS_VALUES)).toEqual(['none', 'small', 'medium', 'large', 'full']);
     expect(Object.keys(HEADER_SIZES)).toEqual(['compact', 'standard', 'tall']);
   });
 
@@ -46,14 +44,13 @@ describe('buildThemeCss', () => {
     const css = buildThemeCss({
       light: {},
       dark: {},
-      radius: '0.5rem',
       fontSans: "'Custom Font', sans-serif",
       fontHeading: 'comic',
       headerSize: 'gigantic',
       intro: {},
     });
 
-    expect(css).toBe(":root{--radius:0.5rem;--font-sans:'Custom Font', sans-serif}");
+    expect(css).toBe(":root{--font-sans:'Custom Font', sans-serif}");
   });
 
   it('drops empty values and anything that could break out of a rule', () => {
@@ -62,9 +59,10 @@ describe('buildThemeCss', () => {
       dark: {},
       radius: 'medium',
       intro: {},
-    });
+    } as ThemeSettings);
 
-    expect(css).toBe(':root{--radius:0.625rem}');
+    // the corner radius is part of the Spartan style in styles.css, not a CMS choice
+    expect(css).toBe('');
   });
 
   it('returns nothing when the theme has no values', () => {

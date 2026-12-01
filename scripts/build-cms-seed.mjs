@@ -401,7 +401,6 @@ const themeSetting = {
   // Editor-facing options (selectors in the CMS). Values map to the frontend's current look.
   fontSans: 'radio-canada',
   fontHeading: 'radio-canada',
-  radius: 'medium', // 0.625rem
   headerSize: 'standard', // 3.5rem / 4rem / 5rem
   introEnabled: true,
   introAccent: '#5a6b3e', // INTRO_OLIVE in src/app/core/animation/wordmark-intro.ts

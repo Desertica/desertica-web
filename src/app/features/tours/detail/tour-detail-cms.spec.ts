@@ -85,8 +85,8 @@ describe('TourDetail with CMS fields', () => {
       { latitude: -14.0875, longitude: -75.7626 },
     );
 
-    expect(root.querySelector('app-tour-faqs summary')?.textContent).toContain('Is it safe?');
-    expect(root.querySelector('app-tour-faqs details p')?.textContent).toContain('certified guides');
+    expect(root.querySelector('app-tour-faqs hlm-accordion-trigger')?.textContent).toContain('Is it safe?');
+    expect(root.querySelector('app-tour-faqs hlm-accordion-content p')?.textContent).toContain('certified guides');
     const faq = documents().find((entry) => entry['@type'] === 'FAQPage');
     expect(faq?.mainEntity[0]).toEqual({
       '@type': 'Question',

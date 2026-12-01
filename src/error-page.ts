@@ -50,7 +50,7 @@ header svg{display:block;height:2rem;width:auto}
 h1{margin:.75rem 0 0;font-size:clamp(2.25rem,5vw,3rem);font-weight:500;line-height:1.2;text-wrap:balance}
 p.body{margin:1rem 0 0;font-size:1.125rem;color:oklch(0.507 0.017 74.279);text-wrap:balance}
 nav{margin-top:2rem;display:flex;flex-wrap:wrap;justify-content:center;gap:.75rem}
-a{display:inline-flex;align-items:center;height:2.5rem;padding:0 1.25rem;border-radius:2rem;font-size:.875rem;font-weight:500;text-decoration:none}
+a{display:inline-flex;align-items:center;height:2.5rem;padding:0 1.25rem;border-radius:0;font-size:.875rem;font-weight:500;text-decoration:none}
 .primary{background:oklch(0.502 0.07 125.689);color:oklch(0.98 0.006 84.566)}
 .outline{border:1px solid oklch(0.9 0.016 80);color:inherit}
 a:focus-visible{outline:3px solid oklch(0.502 0.07 125.689 / .5);outline-offset:2px}

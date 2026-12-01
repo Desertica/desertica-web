@@ -202,7 +202,7 @@ function partyMaxValidator(max: number): ValidatorFn {
               type="button"
               id="tour-people"
               hlmPopoverTrigger
-              class="bg-input/50 data-placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/30 inline-flex h-9 w-full items-center justify-between gap-1.5 rounded-3xl border border-transparent px-3 text-sm font-normal outline-none focus-visible:ring-3"
+              class="bg-transparent data-placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/30 inline-flex h-9 w-full items-center justify-between gap-1.5 rounded-3xl border border-input px-3 text-sm font-normal outline-none focus-visible:ring-3"
               aria-labelledby="tour-people-label"
             >
               <span class="truncate">{{ peopleSummary() }}</span>
@@ -366,7 +366,7 @@ export class TourBook {
     this.payment() === 'deposit' ? this.depositPrice() : this.fullPrice(),
   );
   protected readonly payOptionClass =
-    'border-transparent bg-input/50 hover:bg-input/80 flex w-full cursor-pointer items-center gap-3 rounded-3xl border px-4 py-3.5 [&:has([data-checked=true])]:border-primary';
+    'border-input hover:bg-muted/50 flex w-full cursor-pointer items-center gap-3 rounded-3xl border px-4 py-3.5 [&:has([data-checked=true])]:border-primary';
 
   readonly form = new FormGroup(
     {

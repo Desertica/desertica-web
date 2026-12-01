@@ -358,7 +358,6 @@ export function mapTheme(entry: RawEntry): ThemeSettings {
   return {
     light: palette(entry['light']),
     dark: palette(entry['dark']),
-    radius: text(entry['radius']),
     fontSans: text(entry['fontSans']),
     fontHeading: text(entry['fontHeading']),
     headerSize: text(entry['headerSize']),
