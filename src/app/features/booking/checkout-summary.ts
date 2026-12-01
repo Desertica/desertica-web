@@ -2,7 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import type { BookingSelection } from '../../core/booking/booking-flow';
-import { formatMoney, limaDateLong, limaTime } from '../../core/booking/format';
+import { formatMoney, limaDateLine, limaTime } from '../../core/booking/format';
 import { CatalogService } from '../../core/catalog/catalog';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
@@ -96,7 +96,7 @@ export class CheckoutSummary {
     const tour = this.tour();
     return tour ? this.i18n.t(tour.titleKey) : this.selection().tourSlug;
   });
-  protected readonly date = computed(() => limaDateLong(this.selection().startsAt, this.i18n.locale()));
+  protected readonly date = computed(() => limaDateLine(this.selection().startsAt, this.i18n.locale()));
   protected readonly time = computed(() => limaTime(this.selection().startsAt, this.i18n.locale()));
   protected readonly deposit = computed(() => amountToday(this.selection(), this.kind()) !== this.selection().quote.totalCents);
 

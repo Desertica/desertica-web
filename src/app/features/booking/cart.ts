@@ -9,7 +9,7 @@ import { BookingApi } from '../../core/api/booking-api';
 import { BookingFlow, holdErrorKey, type BookingSelection } from '../../core/booking/booking-flow';
 import { CartService } from '../../core/booking/cart';
 import { RecentTours } from '../../core/catalog/recent-tours';
-import { formatMoney, limaDateLong, limaTime } from '../../core/booking/format';
+import { formatMoney, limaDateLine, limaTime } from '../../core/booking/format';
 import { CatalogService } from '../../core/catalog/catalog';
 import { tourPath } from '../../core/catalog/tours';
 import { TourCard } from '../../core/layout/tour-card';
@@ -216,10 +216,8 @@ export class Cart {
     return this.catalog.tourById(item.tourSlug)?.titleKey ?? item.tourSlug;
   }
 
-  /** `Martes, 1 de diciembre de 2026`: the weekday starts the line, so it takes a capital. */
   protected date(item: BookingSelection): string {
-    const text = limaDateLong(item.startsAt, this.i18n.locale());
-    return text.charAt(0).toUpperCase() + text.slice(1);
+    return limaDateLine(item.startsAt, this.i18n.locale());
   }
 
   protected time(item: BookingSelection): string {

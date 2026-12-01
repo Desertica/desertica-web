@@ -45,6 +45,12 @@ export function limaDateLong(iso: string, locale: AppLocale): string {
   return lima(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, NUMBER_LOCALE[locale]);
 }
 
+/** `Martes, 1 de diciembre de 2026`: for a date that starts a line (inside a sentence it stays lowercase). */
+export function limaDateLine(iso: string, locale: AppLocale): string {
+  const text = limaDateLong(iso, locale);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** `mar 15 dic` / `Tue, Dec 15` for the departure cards (no trailing dots). */
 export function limaCardDay(iso: string, locale: AppLocale): string {
   const text = lima(iso, { weekday: 'short', day: 'numeric', month: 'short' }, NUMBER_LOCALE[locale]);

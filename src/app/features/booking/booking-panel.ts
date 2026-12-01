@@ -41,7 +41,7 @@ import { Turnstile } from '../../core/forms/turnstile';
 import { BookingFlow, holdErrorKey, type BookingSelection } from '../../core/booking/booking-flow';
 import {
   limaCardDay,
-  limaDateLong,
+  limaDateLine,
   limaDay,
   limaTime,
   localDayKey,
@@ -969,7 +969,7 @@ export class BookingPanel {
 
   /** `martes, 1 de diciembre de 2026 · 09:00` for an item already in the trip. */
   protected tripWhen(item: BookingSelection): string {
-    return `${limaDateLong(item.startsAt, this.i18n.locale())} · ${limaTime(item.startsAt, this.i18n.locale())}`;
+    return `${limaDateLine(item.startsAt, this.i18n.locale())} · ${limaTime(item.startsAt, this.i18n.locale())}`;
   }
 
   /** `1 adulto · Grupo · Español · US$ 45` for an item already in the trip. */
