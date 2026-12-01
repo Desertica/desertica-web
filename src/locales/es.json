@@ -443,7 +443,9 @@
     "nextYears": "Ir a los años siguientes"
   },
   "booking": {
-    "depositHint": "En el pago puedes elegir reservar con el {percent} % hoy ({deposit}) y pagar el resto ({balance}) el día del tour.",
+    "depositPerk": "Reserva hoy con {deposit} ({percent} %); el resto, el día del tour.",
+    "depositToday": "o {deposit} hoy",
+    "dateChangePerk": "Cambio de fecha gratis hasta 24 h antes.",
     "backToTrip": "Volver a tu viaje",
     "addAnotherDate": "Agregar otra fecha",
     "title": "Reserva en línea",

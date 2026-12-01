@@ -230,7 +230,7 @@ describe('BookingPanel', () => {
     expect(TestBed.inject(Router).url).toBe('/checkout');
   });
 
-  it('shows the total and says the deposit is chosen in the checkout, which starts from full payment', async () => {
+  it('shows the total with the deposit and the free date change as reasons to book, and leaves the choice to the checkout', async () => {
     const { fixture, internals } = await mount();
     internals.onDate(day.date);
     await settle(fixture);
@@ -240,7 +240,8 @@ describe('BookingPanel', () => {
     expect(root.querySelector('#booking-tax-note')?.textContent).toContain('(*)');
     expect(root.querySelector('[for="booking-pay-deposit"]')).toBeNull();
     expect(text(root.querySelector('#booking-deposit')!)).toContain('20%');
-    expect(text(root.querySelector('#booking-deposit')!)).toContain('$USD 126.40');
+    expect(text(root.querySelector('#booking-deposit')!)).toContain('$USD 31.60');
+    expect(text(root.querySelector('#booking-date-change')!)).toMatch(/24 h/);
 
     (root.querySelector('#booking-continue') as HTMLButtonElement).click();
     await settle(fixture);

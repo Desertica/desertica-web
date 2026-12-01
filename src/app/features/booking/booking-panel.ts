@@ -404,7 +404,7 @@ const DEPARTURE_CARDS = 4;
           </div>
 
           @if (quote(); as current) {
-            <!-- How much to pay now is chosen in the checkout; here only the total and that a deposit exists. -->
+            <!-- How much to pay now is chosen once, in the checkout; here the total and two reasons to book now. -->
             <div class="flex flex-col gap-1" id="booking-quote">
               <p class="flex items-baseline justify-between gap-3">
                 <span class="text-sm">{{ 'booking.total' | translate: i18n.locale() }}</span>
@@ -413,11 +413,18 @@ const DEPARTURE_CARDS = 4;
                   }}<span class="text-muted-foreground" aria-hidden="true">*</span></span
                 >
               </p>
-              @if (current.depositCents > 0) {
-                <p class="text-muted-foreground text-sm" id="booking-deposit">
-                  {{ deposit('booking.depositHint', current) }}
-                </p>
-              }
+              <ul class="mt-1 flex flex-col gap-1 text-sm" id="booking-perks">
+                @if (current.depositCents > 0) {
+                  <li class="flex items-start gap-2" id="booking-deposit">
+                    <ng-icon name="lucideCheck" class="text-tierra mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>{{ deposit('booking.depositPerk', current) }}</span>
+                  </li>
+                }
+                <li class="flex items-start gap-2" id="booking-date-change">
+                  <ng-icon name="lucideCheck" class="text-tierra mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>{{ 'booking.dateChangePerk' | translate: i18n.locale() }}</span>
+                </li>
+              </ul>
               <p class="text-muted-foreground text-xs" id="booking-tax-note">
                 <span aria-hidden="true">(*) </span
                 >{{ 'booking.taxIncluded' | translate: i18n.locale() }}
@@ -479,7 +486,7 @@ const DEPARTURE_CARDS = 4;
               'cart.view' | translate: i18n.locale()
             }}</a>
           } @else if (quote(); as current) {
-            <hlm-sheet side="bottom" #summary="hlmSheet">
+            <hlm-sheet side="bottom" #summary="hlmSheet" class="self-stretch">
               <button
                 hlmBtn
                 hlmSheetTrigger
@@ -487,6 +494,7 @@ const DEPARTURE_CARDS = 4;
                 type="button"
                 variant="outline"
                 size="lg"
+                class="h-full"
                 id="booking-bar-summary"
               >
                 {{ 'booking.summary' | translate: i18n.locale() }}
@@ -550,18 +558,23 @@ const DEPARTURE_CARDS = 4;
               hlmBtn
               type="button"
               size="lg"
-              class="flex-1"
+              class="h-auto min-h-10 flex-1 flex-col gap-0 py-1.5"
               id="booking-bar-book"
               [disabled]="holding()"
               (click)="barReserve()"
             >
-              {{
+              <span>{{
                 holding()
                   ? ('booking.holding' | translate: i18n.locale())
                   : ('tour.book' | translate: i18n.locale()) +
                     ' ' +
                     short(current.totalCents, current.currency)
-              }}
+              }}</span>
+              @if (!holding() && current.depositCents > 0) {
+                <span class="text-[0.7rem] font-normal tracking-normal normal-case opacity-90" id="booking-bar-deposit">{{
+                  deposit('booking.depositToday', current)
+                }}</span>
+              }
             </button>
           } @else {
             <p class="font-heading min-w-0 flex-1 truncate text-lg tracking-wide uppercase">

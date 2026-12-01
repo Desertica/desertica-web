@@ -443,7 +443,9 @@
     "nextYears": "Go to the next years"
   },
   "booking": {
-    "depositHint": "At checkout you can book with {percent}% today ({deposit}) and pay the rest ({balance}) on the day of the tour.",
+    "depositPerk": "Book today with {deposit} ({percent}%); the rest on the day of the tour.",
+    "depositToday": "or {deposit} today",
+    "dateChangePerk": "Free date change up to 24 h before.",
     "backToTrip": "Back to your trip",
     "addAnotherDate": "Add another date",
     "title": "Book online",
