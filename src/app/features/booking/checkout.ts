@@ -479,7 +479,8 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
               <p class="text-destructive text-sm" role="alert" id="checkout-error">{{ key | translate: i18n.locale() }}</p>
             }
 
-            @if (step() === 2) {
+            <!-- Once the booking exists Culqi's card form below has its own pay button. -->
+            @if (step() === 2 && !booked()) {
             <!-- Phones: the pay button stays at the bottom of the screen. -->
             <div class="bg-background/95 border-border fixed inset-x-0 bottom-0 z-30 flex flex-col gap-1.5 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:items-end lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
                 <div class="flex gap-2 lg:justify-end">
@@ -508,7 +509,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
               [amounts]="payAmounts()"
               [reference]="current.booking.reference"
               [preset]="current.kind"
-              [autoStart]="true"
+              [email]="form.controls.customer.controls.email.value"
               (settled)="onSettled($event)"
             />
             <a hlmBtn variant="outline" class="w-fit" id="checkout-view-booking" [routerLink]="['/booking', current.booking.reference]">
@@ -549,7 +550,6 @@ export class Checkout {
   private readonly consent = inject(ConsentService);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly turnstile = viewChild(Turnstile);
-  private readonly paymentStep = viewChild(PaymentStep);
   private readonly purchases = inject(PurchaseTracker);
   private readonly culqiLoader = inject(CulqiLoader);
   private readonly culqiKey = inject(PUBLIC_CONFIG).culqiPublicKey;
@@ -660,13 +660,10 @@ export class Checkout {
     const booking = this.booked()?.booking;
     return booking ? { FULL: booking.totalCents, DEPOSIT: booking.depositCents ?? undefined, BALANCE: booking.pendingCents } : {};
   });
-  protected readonly payDisabled = computed(() => {
-    const step = this.paymentStep();
-    return this.sending() || (this.booked() !== null && (!step?.canContinue() || step.active()));
-  });
+  protected readonly payDisabled = computed(() => this.sending());
   /** "Pay $90", or "Pay $27 now" with the deposit. */
   protected readonly submitLabel = computed(() => {
-    if (this.sending() || this.paymentStep()?.active()) {
+    if (this.sending()) {
       return this.i18n.t('checkout.sending');
     }
 
@@ -869,9 +866,8 @@ export class Checkout {
   }
 
   protected async submit(): Promise<void> {
-    // The booking exists already: the button only opens the payment again.
+    // The booking exists already: Culqi's own form pays it.
     if (this.booked()) {
-      await this.paymentStep()?.start();
       return;
     }
 
