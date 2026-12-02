@@ -124,7 +124,8 @@ describe('Checkout', () => {
     expect(root.querySelectorAll('select, input[type="checkbox"]')).toHaveLength(0);
     expect(root.querySelector('app-required-note')).not.toBeNull();
     expect(root.querySelector('label[for="c-first"] .text-tierra')).not.toBeNull();
-    expect(root.querySelector('label[for="c-phone"] .text-tierra')).toBeNull();
+    // WhatsApp is how bookings are handled, so the phone is required
+    expect(root.querySelector('label[for="c-phone"] .text-tierra')).not.toBeNull();
     expect(root.querySelector('label[for="b-address"] .text-tierra')).toBeNull();
     expect(root.textContent).not.toContain('(optional)');
   });

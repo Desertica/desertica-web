@@ -225,7 +225,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                   }
                 </div>
                 <div hlmField class="min-w-0">
-                  <label hlmFieldLabel for="c-phone">{{ 'checkout.phone' | translate: i18n.locale() }}</label>
+                  <label hlmFieldLabel for="c-phone">{{ 'checkout.phone' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
                   <div hlmInputGroup class="min-w-0">
                     <hlm-input-group-addon class="ps-1">
                       <app-phone-country buttonId="c-phone-country" [country]="phoneCountry()" (countryChange)="onPhoneCountry($event)" />
@@ -233,6 +233,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                     <input
                       hlmInputGroupInput
                       id="c-phone"
+                      required
                       type="tel"
                       inputmode="tel"
                       autocomplete="tel"
@@ -243,7 +244,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                     />
                   </div>
                   @if (invalid(form.controls.customer.controls.phone)) {
-                    <hlm-field-error [forceShow]="true">{{ 'complaints.phoneError' | translate: i18n.locale() }}</hlm-field-error>
+                    <hlm-field-error [forceShow]="true">{{ (form.controls.customer.controls.phone.hasError('required') ? 'checkout.errorRequired' : 'complaints.phoneError') | translate: i18n.locale() }}</hlm-field-error>
                   }
                 </div>
                 <div hlmField class="sm:col-span-2">
@@ -488,7 +489,8 @@ export class Checkout {
       firstName: text(80),
       lastName: text(80),
       email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(254)] }),
-      phone: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(32), (control) => this.validatePhone(control)] }),
+      // required: bookings are handled over WhatsApp
+      phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(32), (control) => this.validatePhone(control)] }),
       country: new FormControl<string>(DEFAULT_PHONE_COUNTRY, { nonNullable: true }),
     }),
     passengers: new FormArray<ReturnType<typeof personGroup>>([]),
