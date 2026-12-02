@@ -9,6 +9,7 @@ import { DEPARTURE_ID, LEGAL_DOCUMENTS, LEGAL_IDS, QUOTE, publicBooking } from '
 import { stubMatchMedia } from '../../testing/match-media';
 import { mockApi } from '../../testing/mock-api';
 import { settle } from '../../testing/settle';
+import { CheckoutStep } from '../../core/booking/checkout-step';
 import { Checkout } from './checkout';
 
 const selection = (): BookingSelection => ({
@@ -116,12 +117,22 @@ describe('Checkout', () => {
     await settle(fixture);
     expect(internals.step()).toBe(2);
     expect(root.querySelector('#checkout-step-2')).not.toBeNull();
-    expect(root.querySelector('[aria-current="step"]')?.textContent).toContain('Payment');
+    expect(root.querySelector('form h2')?.textContent).toContain('Payment');
+    // the header shows the same step
+    expect(TestBed.inject(CheckoutStep).current()).toBe(2);
 
-    (root.querySelector('#checkout-back') as HTMLButtonElement).click();
+    (root.querySelector('#checkout-prev') as HTMLButtonElement).click();
     await settle(fixture);
     expect(internals.step()).toBe(1);
     expect((root.querySelector('#c-first') as HTMLInputElement).value).toBe('Ana');
+  });
+
+  it('changes the date or party from the summary: gives the seats back and returns to the tour', async () => {
+    const { fixture, flow } = await mount();
+    (fixture.nativeElement.querySelector('#checkout-change') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(flow.hold()).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/tours/dune-buggy');
   });
 
   it('asks for a selection first when there is no seat hold', async () => {

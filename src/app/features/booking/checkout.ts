@@ -2,7 +2,9 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  effect,
   PLATFORM_ID,
   afterNextRender,
   computed,
@@ -44,6 +46,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronDown, lucideClock, lucideLock } from '@ng-icons/lucide';
 import { PaymentStep, type PaymentOutcome } from '../payment/payment-step';
 import { CheckoutSummary, amountToday } from './checkout-summary';
+import { CheckoutStep } from '../../core/booking/checkout-step';
 import { CartService } from '../../core/booking/cart';
 import { BookingFlow, type BookingSelection } from '../../core/booking/booking-flow';
 import { CancellationNote } from './cancellation-note';
@@ -164,29 +167,17 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
               }
             </span>
           </summary>
-          <app-checkout-summary class="pt-4" [selection]="selection" [kind]="kind()" />
+          <app-checkout-summary class="pt-4" [selection]="selection" [kind]="kind()" [canChange]="!booked()" (changeSelection)="startOver()" />
         </details>
 
         <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-10">
           <div class="flex min-w-0 flex-col gap-6">
-            <!-- The hold countdown as a small pill beside the title (phones: in the sticky summary bar; here only for screen readers). -->
-            <div class="flex items-center justify-between gap-4">
-              <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
-              @if (!booked()) {
-                <p
-                  id="checkout-timer"
-                  role="timer"
-                  class="border-border inline-flex shrink-0 items-center gap-1.5 border px-3 py-1 text-sm font-medium tabular-nums max-lg:sr-only"
-                  [class.text-destructive]="flow.secondsLeft() <= 60"
-                  [class.border-destructive]="flow.secondsLeft() <= 60"
-                  [attr.title]="'checkout.holdLeft' | translate: i18n.locale()"
-                >
-                  <ng-icon name="lucideClock" [class.text-tierra]="flow.secondsLeft() > 60" aria-hidden="true" />
-                  <span class="sr-only">{{ 'checkout.holdLeft' | translate: i18n.locale() }}</span>
-                  {{ countdown() }}
-                </p>
-              }
-            </div>
+            <!-- The page title is for screen readers; the card says which step you are on. -->
+            <h1 class="sr-only">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
+            @if (!booked()) {
+              <!-- phones see the countdown in the sticky summary bar; this copy is for screen readers -->
+              <p role="timer" class="sr-only lg:hidden">{{ 'checkout.holdLeft' | translate: i18n.locale() }} {{ countdown() }}</p>
+            }
 
         @if (flow.expired() && !booked()) {
           <div role="alert" class="flex flex-col gap-3" id="checkout-expired">
@@ -197,24 +188,22 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
           </div>
         } @else {
           @if (!paid()) {
-          <!-- Two steps, one card each: 1 your details and passengers, 2 billing, how much to pay and the terms. -->
-          <ol class="flex items-center gap-3 text-sm" id="checkout-steps" [attr.aria-label]="'checkout.steps' | translate: i18n.locale()">
-            @for (n of [1, 2]; track n) {
-              @if (n === 2) {
-                <li class="bg-border h-px flex-1" aria-hidden="true"></li>
-              }
-              <li class="flex items-center gap-2" [attr.aria-current]="step() === n ? 'step' : null" [class.text-muted-foreground]="step() !== n">
-                <span class="flex size-6 items-center justify-center border text-xs font-semibold" [class.border-tierra]="step() === n" [class.text-tierra]="step() === n">{{ n }}</span>
-                <span [class.font-medium]="step() === n">{{ (n === 1 ? 'checkout.stepDetails' : 'checkout.stepPay') | translate: i18n.locale() }}</span>
-              </li>
-            }
-          </ol>
-          <form class="flex flex-col gap-6" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <app-required-note />
+          <!-- One card per step with its title, fields and buttons; the steps themselves are in the header. -->
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <div hlmCard><div hlmCardContent class="flex flex-col gap-8">
+            <div class="flex flex-col gap-2">
+              <p class="text-muted-foreground text-xs font-medium tracking-[0.12em] uppercase lg:hidden">{{ 'checkout.stepOf' | translate: i18n.locale() }} {{ step() }} / 2</p>
+              <h2 class="font-heading flex items-center gap-3 text-2xl">
+                <span class="border-tierra text-tierra flex size-7 shrink-0 items-center justify-center border text-sm font-semibold" aria-hidden="true">{{ step() }}</span>
+                {{ (step() === 1 ? 'checkout.stepDetails' : 'checkout.stepPay') | translate: i18n.locale() }}
+              </h2>
+              <app-required-note />
+            </div>
             @if (step() === 1) {
-            <div hlmCard id="checkout-step-1"><div hlmCardContent class="flex flex-col gap-8">
+            <div id="checkout-step-1" class="flex flex-col gap-8">
             <fieldset hlmFieldSet [formGroup]="form.controls.customer">
-              <legend hlmFieldLegend>{{ 'checkout.customer' | translate: i18n.locale() }}</legend>
+              <!-- the card title already says "Your details" -->
+              <legend hlmFieldLegend class="sr-only">{{ 'checkout.customer' | translate: i18n.locale() }}</legend>
               <div class="grid gap-4 sm:grid-cols-2">
                 <div hlmField>
                   <label hlmFieldLabel for="c-first">{{ 'checkout.firstName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
@@ -300,9 +289,9 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
               }
             </fieldset>
 
-            </div></div>
+            </div>
             } @else {
-            <div hlmCard id="checkout-step-2"><div hlmCardContent class="flex flex-col gap-8">
+            <div id="checkout-step-2" class="flex flex-col gap-8">
             <fieldset hlmFieldSet [formGroup]="form.controls.billing">
               <legend hlmFieldLegend>{{ 'checkout.billing' | translate: i18n.locale() }}</legend>
               <p class="text-muted-foreground text-sm">{{ 'checkout.billingLead' | translate: i18n.locale() }}</p>
@@ -401,7 +390,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 <a routerLink="/complaints" class="underline underline-offset-4 focus-visible:underline">{{ 'checkout.complaints' | translate: i18n.locale() }}</a>
               </p>
             </fieldset>
-            </div></div>
+            </div>
 
             <app-turnstile (tokenChange)="token.set($event)" />
             @if (submitted() && turnstileRequired() && !token()) {
@@ -414,14 +403,14 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
             }
 
             <!-- Phones: the pay button stays at the bottom of the screen. -->
-            <div class="bg-background/95 border-border fixed inset-x-0 bottom-0 z-30 flex flex-col gap-1.5 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+            <div class="bg-background/95 border-border fixed inset-x-0 bottom-0 z-30 flex flex-col gap-1.5 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:items-end lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
               @if (step() === 1) {
-                <button hlmBtn type="button" size="lg" id="checkout-next" class="w-full lg:w-auto lg:self-start" (click)="next()">
+                <button hlmBtn type="button" size="lg" id="checkout-next" class="w-full lg:w-auto" (click)="next()">
                   {{ 'checkout.next' | translate: i18n.locale() }}
                 </button>
               } @else {
-                <div class="flex gap-2">
-                  <button hlmBtn type="button" variant="outline" size="lg" id="checkout-back" [disabled]="sending()" (click)="step.set(1)">
+                <div class="flex gap-2 lg:justify-end">
+                  <button hlmBtn type="button" variant="outline" size="lg" id="checkout-prev" [disabled]="sending()" (click)="step.set(1)">
                     {{ 'checkout.backStep' | translate: i18n.locale() }}
                   </button>
                   <button hlmBtn type="submit" size="lg" id="checkout-submit" class="flex-1 lg:flex-none" [disabled]="payDisabled()">
@@ -436,6 +425,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 </p>
               }
             </div>
+            </div></div>
           </form>
           }
 
@@ -453,16 +443,24 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
             <a hlmBtn variant="outline" class="w-fit" id="checkout-view-booking" [routerLink]="['/booking', current.booking.reference]">
               {{ 'payment.viewBooking' | translate: i18n.locale() }}
             </a>
-          } @else {
-            <button hlmBtn type="button" variant="outline" class="w-fit" (click)="startOver()">
-              {{ 'checkout.chooseAgain' | translate: i18n.locale() }}
-            </button>
           }
         }
           </div>
 
           <aside class="hidden lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:block">
-            <app-checkout-summary [selection]="selection" [kind]="kind()" [primary]="true" />
+            @if (!booked()) {
+              <p
+                id="checkout-timer"
+                role="timer"
+                class="border-border bg-muted/40 flex items-center gap-2 border border-b-0 px-6 py-3 text-sm tabular-nums"
+                [class.text-destructive]="flow.secondsLeft() <= 60"
+              >
+                <ng-icon name="lucideClock" [class.text-tierra]="flow.secondsLeft() > 60" aria-hidden="true" />
+                {{ 'checkout.holdLeft' | translate: i18n.locale() }}
+                <span class="ms-auto font-medium">{{ countdown() }}</span>
+              </p>
+            }
+            <app-checkout-summary [selection]="selection" [kind]="kind()" [primary]="true" [canChange]="!booked()" (changeSelection)="startOver()" />
           </aside>
         </div>
       }
@@ -496,6 +494,7 @@ export class Checkout {
   /** 1: your details and passengers; 2: billing, how much to pay and the terms. */
   protected readonly step = signal<1 | 2>(1);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly headerStep = inject(CheckoutStep);
 
   /** Goes to step 2 when step 1 is valid; otherwise shows its errors and focuses the first one. */
   protected next(): void {
@@ -605,6 +604,9 @@ export class Checkout {
   });
 
   constructor() {
+    // the header shows the steps while the form is on screen
+    effect(() => this.headerStep.current.set(this.summary() && !this.paid() && !(this.flow.expired() && !this.booked()) ? this.step() : null));
+    inject(DestroyRef).onDestroy(() => this.headerStep.current.set(null));
     usePageMeta(() => ({ title: this.i18n.t('checkout.title'), noindex: true }));
 
     afterNextRender(() => {

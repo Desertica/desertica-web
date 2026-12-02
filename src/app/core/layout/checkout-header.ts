@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowLeft, lucideLock } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { CheckoutStep } from '../booking/checkout-step';
 import { CatalogService } from '../catalog/catalog';
 import { I18nService } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/translate-pipe';
@@ -37,11 +38,28 @@ import { whatsappGlyph } from './footer-social-icons';
             <span class="sr-only">Desértica</span>
           </a>
         </div>
+        <!-- The checkout's two steps, centred in the header (from lg; smaller screens show them in the form card). -->
+        @if (step.current(); as current) {
+          <ol class="hidden flex-1 items-center justify-center gap-3 text-sm lg:flex" id="checkout-steps" [attr.aria-label]="'checkout.steps' | translate: i18n.locale()">
+            @for (n of steps; track n) {
+              @if (n === 2) {
+                <li class="bg-border h-px w-16" aria-hidden="true"></li>
+              }
+              <li class="flex items-center gap-2" [attr.aria-current]="current === n ? 'step' : null" [class.text-muted-foreground]="current !== n">
+                <span class="flex size-6 items-center justify-center border text-xs font-semibold" [class.border-tierra]="current === n" [class.text-tierra]="current === n">{{ n }}</span>
+                <span [class.font-medium]="current === n">{{ (n === 1 ? 'checkout.stepDetails' : 'checkout.stepPay') | translate: i18n.locale() }}</span>
+              </li>
+            }
+          </ol>
+        }
         <div class="flex shrink-0 items-center gap-3 text-sm">
-          <span class="text-muted-foreground inline-flex items-center gap-1.5" id="checkout-secure">
-            <ng-icon name="lucideLock" class="text-tierra" aria-hidden="true" />
-            <span class="sr-only sm:not-sr-only">{{ 'checkoutHeader.secure' | translate: i18n.locale() }}</span>
-          </span>
+          <!-- the checkout says it beside the pay button; the other payment pages say it here -->
+          @if (!step.current()) {
+            <span class="text-muted-foreground inline-flex items-center gap-1.5" id="checkout-secure">
+              <ng-icon name="lucideLock" class="text-tierra" aria-hidden="true" />
+              <span class="sr-only sm:not-sr-only">{{ 'checkoutHeader.secure' | translate: i18n.locale() }}</span>
+            </span>
+          }
           @if (whatsapp(); as href) {
             <a
               hlmBtn
@@ -68,4 +86,6 @@ export class CheckoutHeader {
   private readonly catalog = inject(CatalogService);
   protected readonly whatsapp = computed(() => this.catalog.contact().whatsapp);
   protected readonly glyph = whatsappGlyph;
+  protected readonly step = inject(CheckoutStep);
+  protected readonly steps = [1, 2] as const;
 }

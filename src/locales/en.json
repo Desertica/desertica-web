@@ -512,6 +512,8 @@
     "payment": "How much do you want to pay now?",
     "notes": "Notes",
     "legal": "Terms",
+    "stepOf": "Step",
+    "change": "Change date or people",
     "steps": "Booking steps",
     "stepDetails": "Your details",
     "stepPay": "Payment",

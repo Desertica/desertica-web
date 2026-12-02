@@ -512,6 +512,8 @@
     "payment": "¿Cuánto quieres pagar ahora?",
     "notes": "Notas",
     "legal": "Condiciones",
+    "stepOf": "Paso",
+    "change": "Cambiar fecha o personas",
     "steps": "Pasos de la reserva",
     "stepDetails": "Tus datos",
     "stepPay": "Pago",

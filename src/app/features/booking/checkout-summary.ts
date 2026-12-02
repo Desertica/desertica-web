@@ -1,5 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import type { BookingSelection } from '../../core/booking/booking-flow';
 import { formatMoney, limaDateLine, limaTime } from '../../core/booking/format';
@@ -33,6 +33,11 @@ export function amountToday(selection: BookingSelection, kind: 'FULL' | 'DEPOSIT
           <div class="flex min-w-0 flex-col gap-1">
             <p class="font-heading text-lg leading-tight" [attr.id]="primary() ? 'checkout-tour' : null">{{ title() }}</p>
             <p>{{ date() }} · {{ time() }}</p>
+            @if (canChange()) {
+              <button type="button" class="w-fit text-start underline underline-offset-4" [attr.id]="primary() ? 'checkout-change' : null" (click)="changeSelection.emit()">
+                {{ 'checkout.change' | translate: i18n.locale() }}
+              </button>
+            }
           </div>
         </div>
 
@@ -83,6 +88,9 @@ export function amountToday(selection: BookingSelection, kind: 'FULL' | 'DEPOSIT
   `,
 })
 export class CheckoutSummary {
+  /** Shows "Change date or people", which gives the seats back and returns to the tour page. */
+  readonly canChange = input(false);
+  readonly changeSelection = output<void>();
   private readonly catalog = inject(CatalogService);
   protected readonly i18n = inject(I18nService);
 
