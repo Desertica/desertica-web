@@ -172,7 +172,8 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
 
         <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-10">
           <div class="flex min-w-0 flex-col gap-6">
-            <div class="flex items-center gap-2">
+            <!-- 3rem tall, like the countdown band, so the form card and the summary card start at the same height -->
+            <div class="flex items-center gap-2 lg:h-12">
               <button hlmBtn type="button" variant="ghost" size="icon" class="-ms-2 shrink-0" id="checkout-page-back" [attr.aria-label]="'checkoutHeader.back' | translate: i18n.locale()" (click)="location.back()">
                 <ng-icon name="lucideArrowLeft" aria-hidden="true" />
               </button>
@@ -464,12 +465,13 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
         }
           </div>
 
-          <aside class="hidden lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:block">
+          <!-- mt-6 = the gap under the title row: the countdown band (h-12) sits beside the title, the summary beside the form -->
+          <aside class="hidden lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:mt-6 lg:block">
             @if (!booked()) {
               <p
                 id="checkout-timer"
                 role="timer"
-                class="border-border bg-muted/40 flex items-center gap-2 border border-b-0 px-6 py-3 text-sm tabular-nums"
+                class="border-border bg-muted/40 flex h-12 items-center gap-2 border border-b-0 px-6 text-sm tabular-nums"
                 [class.text-destructive]="flow.secondsLeft() <= 60"
               >
                 <ng-icon name="lucideClock" [class.text-tierra]="flow.secondsLeft() > 60" aria-hidden="true" />
