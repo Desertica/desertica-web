@@ -117,7 +117,10 @@ describe('Checkout', () => {
     await settle(fixture);
     expect(internals.step()).toBe(2);
     expect(root.querySelector('#checkout-step-2')).not.toBeNull();
-    expect(root.querySelector('form h2')?.textContent).toContain('Payment');
+    expect(root.querySelector('form [aria-current="step"]')?.textContent).toContain('Payment');
+    // step 1 folds into one line with what was entered, and an Edit button
+    expect(root.querySelector('#checkout-details-line')?.textContent).toContain('ana@example.com');
+    expect(root.querySelector('#checkout-edit')).not.toBeNull();
     // the header shows the same step
     expect(TestBed.inject(CheckoutStep).current()).toBe(2);
 

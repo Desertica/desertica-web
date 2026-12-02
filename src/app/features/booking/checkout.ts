@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { Location, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -43,7 +43,7 @@ import { PurchaseTracker } from '../../core/analytics/purchase';
 import { PUBLIC_CONFIG } from '../../core/config/public-config';
 import { CulqiLoader } from '../../core/payments/culqi-loader';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronDown, lucideClock, lucideLock } from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideChevronDown, lucideClock, lucideLock } from '@ng-icons/lucide';
 import { PaymentStep, type PaymentOutcome } from '../payment/payment-step';
 import { CheckoutSummary, amountToday } from './checkout-summary';
 import { CheckoutStep } from '../../core/booking/checkout-step';
@@ -132,7 +132,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
     PaymentStep,
     CheckoutSummary,
   ],
-  providers: [provideIcons({ lucideChevronDown, lucideClock, lucideLock })],
+  providers: [provideIcons({ lucideArrowLeft, lucideChevronDown, lucideClock, lucideLock })],
   template: `
     <section class="mx-auto max-w-6xl px-4 pt-6 pb-44 sm:px-6 lg:pt-10 lg:pb-16">
       @if (!summary() || (!flow.hold() && !booked())) {
@@ -172,8 +172,12 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
 
         <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-10">
           <div class="flex min-w-0 flex-col gap-6">
-            <!-- The page title is for screen readers; the card says which step you are on. -->
-            <h1 class="sr-only">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
+            <div class="flex items-center gap-2">
+              <button hlmBtn type="button" variant="ghost" size="icon" class="-ms-2 shrink-0" id="checkout-page-back" [attr.aria-label]="'checkoutHeader.back' | translate: i18n.locale()" (click)="location.back()">
+                <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+              </button>
+              <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
+            </div>
             @if (!booked()) {
               <!-- phones see the countdown in the sticky summary bar; this copy is for screen readers -->
               <p role="timer" class="sr-only lg:hidden">{{ 'checkout.holdLeft' | translate: i18n.locale() }} {{ countdown() }}</p>
@@ -188,18 +192,20 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
           </div>
         } @else {
           @if (!paid()) {
-          <!-- One card per step with its title, fields and buttons; the steps themselves are in the header. -->
-          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <div hlmCard><div hlmCardContent class="flex flex-col gap-8">
-            <div class="flex flex-col gap-2">
-              <p class="text-muted-foreground text-xs font-medium tracking-[0.12em] uppercase lg:hidden">{{ 'checkout.stepOf' | translate: i18n.locale() }} {{ step() }} / 2</p>
-              <h2 class="font-heading flex items-center gap-3 text-2xl">
-                <span class="border-tierra text-tierra flex size-7 shrink-0 items-center justify-center border text-sm font-semibold" aria-hidden="true">{{ step() }}</span>
-                {{ (step() === 1 ? 'checkout.stepDetails' : 'checkout.stepPay') | translate: i18n.locale() }}
+          <!-- The two steps are stacked cards (as Airbnb and Viator): the open one has its fields and buttons; the other shows only its title, or a line with what you entered. -->
+          <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <div hlmCard id="checkout-card-1"><div hlmCardContent class="flex flex-col gap-8">
+            <div class="flex items-start justify-between gap-3">
+              <h2 class="font-heading flex items-center gap-3 text-2xl" [attr.aria-current]="step() === 1 ? 'step' : null">
+                <span class="flex size-7 shrink-0 items-center justify-center border text-sm font-semibold" [class.border-tierra]="step() === 1" [class.text-tierra]="step() === 1" aria-hidden="true">1</span>
+                {{ 'checkout.stepDetails' | translate: i18n.locale() }}
               </h2>
-              <app-required-note />
+              @if (step() === 2) {
+                <button hlmBtn type="button" variant="link" size="sm" id="checkout-edit" [disabled]="sending()" (click)="step.set(1)">{{ 'checkout.edit' | translate: i18n.locale() }}</button>
+              }
             </div>
             @if (step() === 1) {
+            <app-required-note />
             <div id="checkout-step-1" class="flex flex-col gap-8">
             <fieldset hlmFieldSet [formGroup]="form.controls.customer">
               <!-- the card title already says "Your details" -->
@@ -290,7 +296,25 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
             </fieldset>
 
             </div>
+
+            <!-- Phones: the pay button stays at the bottom of the screen. -->
+            <div class="bg-background/95 border-border fixed inset-x-0 bottom-0 z-30 flex flex-col gap-1.5 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:items-end lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                <button hlmBtn type="button" size="lg" id="checkout-next" class="w-full lg:w-auto" (click)="next()">
+                  {{ 'checkout.next' | translate: i18n.locale() }}
+                </button>
+            </div>
             } @else {
+              <p class="text-muted-foreground -mt-4 text-sm" id="checkout-details-line">{{ detailsLine() }}</p>
+            }
+            </div></div>
+
+            <div hlmCard id="checkout-card-2"><div hlmCardContent class="flex flex-col gap-8">
+            <h2 class="font-heading flex items-center gap-3 text-2xl" [class.text-muted-foreground]="step() === 1" [attr.aria-current]="step() === 2 ? 'step' : null">
+              <span class="flex size-7 shrink-0 items-center justify-center border text-sm font-semibold" [class.border-tierra]="step() === 2" [class.text-tierra]="step() === 2" aria-hidden="true">2</span>
+              {{ 'checkout.stepPay' | translate: i18n.locale() }}
+            </h2>
+            @if (step() === 2) {
+            <app-required-note />
             <div id="checkout-step-2" class="flex flex-col gap-8">
             <fieldset hlmFieldSet [formGroup]="form.controls.billing">
               <legend hlmFieldLegend>{{ 'checkout.billing' | translate: i18n.locale() }}</legend>
@@ -397,18 +421,13 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
               <p class="text-destructive text-sm" role="alert">{{ 'contact.captchaError' | translate: i18n.locale() }}</p>
             }
             }
-
             @if (error(); as key) {
               <p class="text-destructive text-sm" role="alert" id="checkout-error">{{ key | translate: i18n.locale() }}</p>
             }
 
+            @if (step() === 2) {
             <!-- Phones: the pay button stays at the bottom of the screen. -->
             <div class="bg-background/95 border-border fixed inset-x-0 bottom-0 z-30 flex flex-col gap-1.5 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:items-end lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-              @if (step() === 1) {
-                <button hlmBtn type="button" size="lg" id="checkout-next" class="w-full lg:w-auto" (click)="next()">
-                  {{ 'checkout.next' | translate: i18n.locale() }}
-                </button>
-              } @else {
                 <div class="flex gap-2 lg:justify-end">
                   <button hlmBtn type="button" variant="outline" size="lg" id="checkout-prev" [disabled]="sending()" (click)="step.set(1)">
                     {{ 'checkout.backStep' | translate: i18n.locale() }}
@@ -417,14 +436,12 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                     {{ submitLabel() }}
                   </button>
                 </div>
-              }
-              @if (step() === 2) {
                 <p class="text-muted-foreground inline-flex items-center gap-1.5 text-xs" id="checkout-bank-note">
                   <ng-icon name="lucideLock" class="text-tierra shrink-0" aria-hidden="true" />
                   {{ 'checkout.bankNote' | translate: i18n.locale() }}
                 </p>
-              }
             </div>
+            }
             </div></div>
           </form>
           }
@@ -495,6 +512,12 @@ export class Checkout {
   protected readonly step = signal<1 | 2>(1);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly headerStep = inject(CheckoutStep);
+  protected readonly location = inject(Location);
+  /** `Ana Perez · ana@example.com · +51 987 654 321`: step 1 once it is done. */
+  protected detailsLine(): string {
+    const { firstName, lastName, email, phone } = this.form.controls.customer.getRawValue();
+    return [`${firstName} ${lastName}`.trim(), email, phone].filter(Boolean).join(' · ');
+  }
 
   /** Goes to step 2 when step 1 is valid; otherwise shows its errors and focuses the first one. */
   protected next(): void {

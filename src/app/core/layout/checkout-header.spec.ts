@@ -17,15 +17,16 @@ describe('CheckoutHeader', () => {
     expect(root.querySelector('nav')).toBeNull();
   });
 
-  it('shows the checkout steps with the current one marked, instead of "secure payment"', async () => {
+  it('on the checkout shows only the logo and WhatsApp: no back arrow and no "secure payment"', async () => {
     await TestBed.configureTestingModule({ providers: [provideRouter([]), provideSpartanHlm()] }).compileComponents();
-    TestBed.inject(CheckoutStep).current.set(2);
+    TestBed.inject(CheckoutStep).current.set(1);
     const fixture = TestBed.createComponent(CheckoutHeader);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
 
-    expect(root.querySelector('#checkout-steps')?.textContent).toContain('Your details');
-    expect(root.querySelector('[aria-current="step"]')?.textContent).toContain('Payment');
+    expect(root.querySelector('app-brand-mark')).not.toBeNull();
+    expect(root.querySelector('#checkout-back')).toBeNull();
     expect(root.querySelector('#checkout-secure')).toBeNull();
+    expect(root.querySelector('#checkout-steps')).toBeNull();
   });
 });

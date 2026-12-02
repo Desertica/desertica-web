@@ -21,6 +21,8 @@ import { whatsappGlyph } from './footer-social-icons';
     <header class="border-border/60 bg-background/90 fixed inset-x-0 top-0 z-40 border-b backdrop-blur-md">
       <div class="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:min-h-16 sm:px-6 lg:min-h-20">
         <div class="flex min-w-0 items-center gap-1 sm:gap-3">
+          <!-- the checkout has its own back arrow beside its title -->
+          @if (!step.current()) {
           <button
             hlmBtn
             type="button"
@@ -33,25 +35,12 @@ import { whatsappGlyph } from './footer-social-icons';
           >
             <ng-icon name="lucideArrowLeft" aria-hidden="true" />
           </button>
+          }
           <a routerLink="/" class="flex min-w-0 items-center">
             <app-brand-mark />
             <span class="sr-only">Desértica</span>
           </a>
         </div>
-        <!-- The checkout's two steps, centred in the header (from lg; smaller screens show them in the form card). -->
-        @if (step.current(); as current) {
-          <ol class="hidden flex-1 items-center justify-center gap-3 text-sm lg:flex" id="checkout-steps" [attr.aria-label]="'checkout.steps' | translate: i18n.locale()">
-            @for (n of steps; track n) {
-              @if (n === 2) {
-                <li class="bg-border h-px w-16" aria-hidden="true"></li>
-              }
-              <li class="flex items-center gap-2" [attr.aria-current]="current === n ? 'step' : null" [class.text-muted-foreground]="current !== n">
-                <span class="flex size-6 items-center justify-center border text-xs font-semibold" [class.border-tierra]="current === n" [class.text-tierra]="current === n">{{ n }}</span>
-                <span [class.font-medium]="current === n">{{ (n === 1 ? 'checkout.stepDetails' : 'checkout.stepPay') | translate: i18n.locale() }}</span>
-              </li>
-            }
-          </ol>
-        }
         <div class="flex shrink-0 items-center gap-3 text-sm">
           <!-- the checkout says it beside the pay button; the other payment pages say it here -->
           @if (!step.current()) {
@@ -86,6 +75,6 @@ export class CheckoutHeader {
   private readonly catalog = inject(CatalogService);
   protected readonly whatsapp = computed(() => this.catalog.contact().whatsapp);
   protected readonly glyph = whatsappGlyph;
+  /** Set while the checkout is on screen: the header then shows only the logo and WhatsApp. */
   protected readonly step = inject(CheckoutStep);
-  protected readonly steps = [1, 2] as const;
 }
