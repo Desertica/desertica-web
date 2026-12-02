@@ -43,13 +43,10 @@ import { whatsappGlyph } from './footer-social-icons';
           </a>
         </div>
         <div class="flex shrink-0 items-center gap-3 text-sm">
-          <!-- the checkout says it beside the pay button; the other payment pages say it here -->
-          @if (!step.current()) {
-            <span class="text-muted-foreground inline-flex items-center gap-1.5" id="checkout-secure">
-              <ng-icon name="lucideLock" class="text-tierra" aria-hidden="true" />
-              <span class="sr-only sm:not-sr-only">{{ 'checkoutHeader.secure' | translate: i18n.locale() }}</span>
-            </span>
-          }
+          <span class="text-muted-foreground inline-flex items-center gap-1.5" id="checkout-secure">
+            <ng-icon name="lucideLock" class="text-tierra" aria-hidden="true" />
+            <span class="sr-only sm:not-sr-only">{{ 'checkoutHeader.secure' | translate: i18n.locale() }}</span>
+          </span>
           @if (whatsapp(); as href) {
             <a
               hlmBtn

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n/i18n';
 
@@ -14,9 +14,11 @@ import { I18nService } from '../../core/i18n/i18n';
   </p>`,
 })
 export class CancellationNote {
+  /** The checkout uses a friendlier wording (`checkout.cancellationNote`); the rest of the site the policy summary. */
+  readonly textKey = input('booking.cancellationShort');
   protected readonly i18n = inject(I18nService);
   protected readonly sentence = computed(() => {
-    const [before = '', link = '', after = ''] = this.i18n.t('booking.cancellationShort').split(/\[|\]/);
+    const [before = '', link = '', after = ''] = this.i18n.t(this.textKey()).split(/\[|\]/);
     return { before, link, after };
   });
 }

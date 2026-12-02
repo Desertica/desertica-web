@@ -160,7 +160,9 @@ describe('Checkout', () => {
     expect(root.querySelector('#checkout-step-2')).toBeNull();
 
     await payStep(fixture);
-    expect(root.querySelector('#checkout-cancellation')?.textContent).toContain('No refunds if you cancel');
+    // friendly first, but the no-refund rule is still said before paying
+    expect(root.querySelector('#checkout-cancellation')?.textContent).toContain('You can change the date for free');
+    expect(root.querySelector('#checkout-cancellation')?.textContent).toContain('If you cancel, there is no refund');
     expect(root.querySelector('#checkout-cancellation a')?.getAttribute('href')).toBe('/cancellation');
     const deposit = root.querySelector('label[for="k-deposit"]')?.textContent?.replace(/\s+/g, ' ');
     expect(deposit).toContain('Book with 20% today');
@@ -207,6 +209,8 @@ describe('Checkout', () => {
     expect(router.url).not.toContain('/checkout/payment');
     expect(fixture.nativeElement.querySelector('app-payment-step')).not.toBeNull();
     expect(form.controls.customer.disabled).toBe(true);
+    // The booking was created for the full price: switching to the deposit now would show one amount and charge another.
+    expect((fixture.nativeElement.querySelector('#k-full') as HTMLElement).closest('fieldset')?.disabled).toBe(true);
     expect(fixture.nativeElement.querySelector('#checkout-tour')?.textContent).toContain('Dune buggy');
     expect(fixture.nativeElement.querySelector('#checkout-view-booking')?.getAttribute('href')).toContain('/booking/DES-2026-0001');
     expect(flow.hold()).toBeNull();

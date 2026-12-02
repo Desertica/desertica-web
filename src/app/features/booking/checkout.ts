@@ -403,7 +403,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
               @if (legalFailed()) {
                 <p class="text-destructive text-sm" role="alert" id="checkout-legal-error">{{ 'checkout.legalError' | translate: i18n.locale() }}</p>
               }
-              <app-cancellation-note id="checkout-cancellation" />
+              <app-cancellation-note id="checkout-cancellation" textKey="checkout.cancellationNote" />
               <!-- One box for the three documents; the booking still sends the id of each one. -->
               <label class="flex items-start gap-3 text-sm" for="accept-all">
                 <hlm-checkbox class="mt-0.5" required inputId="accept-all" [formControl]="form.controls.accept" />
