@@ -47,6 +47,7 @@ import { lucideArrowLeft, lucideChevronDown, lucideClock, lucideLock } from '@ng
 import { PaymentStep, type PaymentOutcome } from '../payment/payment-step';
 import { CheckoutSummary, amountToday } from './checkout-summary';
 import { CheckoutStep } from '../../core/booking/checkout-step';
+import { FloatingUi } from '../../core/layout/floating-ui';
 import { CartService } from '../../core/booking/cart';
 import { BookingFlow, type BookingSelection } from '../../core/booking/booking-flow';
 import { CancellationNote } from './cancellation-note';
@@ -134,7 +135,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
   ],
   providers: [provideIcons({ lucideArrowLeft, lucideChevronDown, lucideClock, lucideLock })],
   template: `
-    <section class="mx-auto max-w-6xl px-4 pt-6 pb-36 sm:px-6 lg:pt-10 lg:pb-16">
+    <section class="mx-auto max-w-6xl px-4 pt-6 pb-12 sm:px-6 lg:pt-10 lg:pb-16">
       @if (!summary() || (!flow.hold() && !booked())) {
         <div class="mx-auto flex max-w-3xl flex-col gap-6">
           <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
@@ -368,9 +369,10 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
               </div>
             </fieldset>
 
-            <fieldset hlmFieldSet>
+            <!-- The booking is created for one kind; once it exists the choice is fixed, as the summary's "change". -->
+            <fieldset hlmFieldSet [disabled]="!!booked()">
               <legend hlmFieldLegend>{{ 'checkout.payment' | translate: i18n.locale() }}</legend>
-              <hlm-radio-group class="grid w-full gap-3 sm:grid-cols-2" name="paymentKind" [value]="form.controls.paymentKind.value" (valueChange)="onPaymentKind($event)">
+              <hlm-radio-group class="grid w-full gap-3 sm:grid-cols-2" name="paymentKind" [value]="booked()?.kind ?? form.controls.paymentKind.value" [disabled]="!!booked()" (valueChange)="onPaymentKind($event)">
                 <label hlmLabel [class]="payOptionClass" for="k-full">
                   <hlm-radio value="FULL" inputId="k-full"><hlm-radio-indicator indicator /></hlm-radio>
                   <span class="flex min-w-0 flex-col gap-0.5">
@@ -631,7 +633,13 @@ export class Checkout {
   constructor() {
     // the header shows the steps while the form is on screen
     effect(() => this.headerStep.current.set(this.summary() && !this.paid() && !(this.flow.expired() && !this.booked()) ? this.step() : null));
-    inject(DestroyRef).onDestroy(() => this.headerStep.current.set(null));
+    // the form's buttons are a fixed bar on phones: the page keeps room for it under the footer
+    const floating = inject(FloatingUi);
+    effect(() => floating.bottomBar.set(this.headerStep.current() !== null));
+    inject(DestroyRef).onDestroy(() => {
+      this.headerStep.current.set(null);
+      floating.bottomBar.set(false);
+    });
     usePageMeta(() => ({ title: this.i18n.t('checkout.title'), noindex: true }));
 
     afterNextRender(() => {
@@ -744,7 +752,7 @@ export class Checkout {
   }
 
   protected onPaymentKind(value: unknown): void {
-    if (value === 'FULL' || value === 'DEPOSIT') {
+    if (!this.booked() && (value === 'FULL' || value === 'DEPOSIT')) {
       this.form.controls.paymentKind.setValue(value);
     }
   }

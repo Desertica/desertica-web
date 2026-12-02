@@ -53,6 +53,17 @@ describe('SiteFooter', () => {
     expect(fixture.nativeElement.textContent).toMatch(/RUC\s+20616737504/);
   });
 
+  it('keeps only the legal row on checkout and payment pages: no sitemap, tours or newsletter', async () => {
+    const fixture = TestBed.createComponent(SiteFooter);
+    fixture.componentRef.setInput('minimal', true);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('nav[aria-label="Site map"], form')).toBeNull();
+    expect(root.querySelector('app-brand-mark')).toBeNull();
+    expect(root.querySelector('a[href="/complaints"]')).not.toBeNull();
+    expect(root.textContent).toContain('Desértica');
+  });
+
   it('rejects an empty newsletter address and thanks a valid one', async () => {
     const fixture = TestBed.createComponent(SiteFooter);
     await fixture.whenStable();

@@ -24,9 +24,10 @@
     <main #main id="main-content" tabindex="-1" class="flex-1 outline-none">
       <router-outlet />
     </main>
-    <app-site-footer />
+    <app-site-footer [minimal]="focused()" />
     @if (floating.bottomBar()) {
-      <div class="h-20 lg:hidden" aria-hidden="true"></div>
+      <!-- the checkout's bar (two buttons and the Culqi note) is taller than the tour panel's -->
+      <div class="bg-secondary lg:hidden" [class]="focused() ? 'h-32' : 'h-20'" aria-hidden="true"></div>
     }
   </div>
 </div>

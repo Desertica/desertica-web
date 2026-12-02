@@ -1,6 +1,7 @@
 <footer
   class="surface-grain border-border bg-secondary relative z-10 mt-auto overflow-hidden border-t"
 >
+  @if (!minimal()) {
   <svg
     class="pointer-events-none absolute inset-x-0 top-0 z-0 block h-24 w-full"
     viewBox="0 0 2278 160"
@@ -14,8 +15,14 @@
       [attr.d]="bounceCenter"
     />
   </svg>
+  }
 
-  <div class="relative z-10 mx-auto max-w-7xl px-4 pt-14 pb-10 sm:px-6 lg:px-10 lg:pt-16 lg:pb-12">
+  <div
+    class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-10"
+    [class]="minimal() ? 'py-6' : 'pt-14 pb-10 lg:pt-16 lg:pb-12'"
+  >
+    <!-- Checkout and payment pages keep only the legal row: no menus or tours to pull the visitor away. -->
+    @if (!minimal()) {
     <nav
       class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4"
       [attr.aria-label]="'footer.sitemap' | translate: i18n.locale()"
@@ -170,14 +177,21 @@
       }
     </div>
 
+    }
+
     <div
-      class="text-muted-foreground mt-8 flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between lg:mt-10"
+      class="text-muted-foreground flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+      [class]="minimal() ? '' : 'mt-8 lg:mt-10'"
     >
       <nav class="flex flex-wrap gap-5" [attr.aria-label]="'nav.footer' | translate: i18n.locale()">
         @for (link of legalLinks(); track link.path) {
           <a [routerLink]="link.path" class="hover:text-foreground py-0.5">{{
             link.labelKey | translate: i18n.locale()
           }}</a>
+        }
+        @if (minimal()) {
+          <!-- the full footer shows it as a seal; here it stays as text, since the law asks for it on every page -->
+          <a routerLink="/complaints" class="hover:text-foreground py-0.5">{{ 'checkout.complaints' | translate: i18n.locale() }}</a>
         }
         <button type="button" class="hover:text-foreground py-0.5" (click)="consent.openPreferences()">
           {{ 'cookies.preferences' | translate: i18n.locale() }}

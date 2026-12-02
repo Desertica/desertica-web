@@ -7,14 +7,7 @@ import {
   simpleVisa,
 } from './footer-payment-icons';
 import { NgOptimizedImage } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
@@ -66,6 +59,8 @@ const PAYMENT_METHODS: readonly { name: string; svg?: string; src?: string }[] =
   templateUrl: './site-footer.html',
 })
 export class SiteFooter {
+  /** Checkout and payment pages: only the legal row (links, cookies, © and RUC). */
+  readonly minimal = input(false);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly router = inject(Router);
   private readonly smooth = inject(SmoothScroll);
