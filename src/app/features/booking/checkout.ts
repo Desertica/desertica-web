@@ -2,6 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   PLATFORM_ID,
   afterNextRender,
   computed,
@@ -196,10 +197,22 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
           </div>
         } @else {
           @if (!paid()) {
-          <!-- one white card per block, like the summary on the right -->
+          <!-- Two steps, one card each: 1 your details and passengers, 2 billing, how much to pay and the terms. -->
+          <ol class="flex items-center gap-3 text-sm" id="checkout-steps" [attr.aria-label]="'checkout.steps' | translate: i18n.locale()">
+            @for (n of [1, 2]; track n) {
+              @if (n === 2) {
+                <li class="bg-border h-px flex-1" aria-hidden="true"></li>
+              }
+              <li class="flex items-center gap-2" [attr.aria-current]="step() === n ? 'step' : null" [class.text-muted-foreground]="step() !== n">
+                <span class="flex size-6 items-center justify-center border text-xs font-semibold" [class.border-tierra]="step() === n" [class.text-tierra]="step() === n">{{ n }}</span>
+                <span [class.font-medium]="step() === n">{{ (n === 1 ? 'checkout.stepDetails' : 'checkout.stepPay') | translate: i18n.locale() }}</span>
+              </li>
+            }
+          </ol>
           <form class="flex flex-col gap-6" [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <app-required-note />
-            <div hlmCard><div hlmCardContent>
+            @if (step() === 1) {
+            <div hlmCard id="checkout-step-1"><div hlmCardContent class="flex flex-col gap-8">
             <fieldset hlmFieldSet [formGroup]="form.controls.customer">
               <legend hlmFieldLegend>{{ 'checkout.customer' | translate: i18n.locale() }}</legend>
               <div class="grid gap-4 sm:grid-cols-2">
@@ -263,9 +276,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 </div>
               </div>
             </fieldset>
-            </div></div>
 
-            <div hlmCard><div hlmCardContent>
             <fieldset hlmFieldSet>
               <legend hlmFieldLegend>{{ 'checkout.passengers' | translate: i18n.locale() }}</legend>
               <p class="text-muted-foreground text-sm">{{ 'checkout.passengersLead' | translate: i18n.locale() }}</p>
@@ -288,9 +299,10 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 </div>
               }
             </fieldset>
-            </div></div>
 
-            <div hlmCard><div hlmCardContent>
+            </div></div>
+            } @else {
+            <div hlmCard id="checkout-step-2"><div hlmCardContent class="flex flex-col gap-8">
             <fieldset hlmFieldSet [formGroup]="form.controls.billing">
               <legend hlmFieldLegend>{{ 'checkout.billing' | translate: i18n.locale() }}</legend>
               <p class="text-muted-foreground text-sm">{{ 'checkout.billingLead' | translate: i18n.locale() }}</p>
@@ -341,9 +353,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 </div>
               </div>
             </fieldset>
-            </div></div>
 
-            <div hlmCard><div hlmCardContent>
             <fieldset hlmFieldSet>
               <legend hlmFieldLegend>{{ 'checkout.payment' | translate: i18n.locale() }}</legend>
               <hlm-radio-group class="grid w-full gap-3 sm:grid-cols-2" name="paymentKind" [value]="form.controls.paymentKind.value" (valueChange)="onPaymentKind($event)">
@@ -366,16 +376,12 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 }
               </hlm-radio-group>
             </fieldset>
-            </div></div>
 
-            <div hlmCard><div hlmCardContent>
             <div hlmField>
               <label hlmFieldLabel for="b-notes">{{ 'checkout.notes' | translate: i18n.locale() }}</label>
               <textarea hlmTextarea id="b-notes" rows="3" maxlength="1000" [formControl]="form.controls.notes"></textarea>
             </div>
-            </div></div>
 
-            <div hlmCard><div hlmCardContent>
             <fieldset hlmFieldSet>
               <legend hlmFieldLegend>{{ 'checkout.legal' | translate: i18n.locale() }}</legend>
               @if (legalFailed()) {
@@ -401,6 +407,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
             @if (submitted() && turnstileRequired() && !token()) {
               <p class="text-destructive text-sm" role="alert">{{ 'contact.captchaError' | translate: i18n.locale() }}</p>
             }
+            }
 
             @if (error(); as key) {
               <p class="text-destructive text-sm" role="alert" id="checkout-error">{{ key | translate: i18n.locale() }}</p>
@@ -408,13 +415,26 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
 
             <!-- Phones: the pay button stays at the bottom of the screen. -->
             <div class="bg-background/95 border-border fixed inset-x-0 bottom-0 z-30 flex flex-col gap-1.5 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-              <button hlmBtn type="submit" size="lg" id="checkout-submit" class="w-full lg:w-auto lg:self-start" [disabled]="payDisabled()">
-                {{ submitLabel() }}
-              </button>
-              <p class="text-muted-foreground inline-flex items-center gap-1.5 text-xs" id="checkout-bank-note">
-                <ng-icon name="lucideLock" class="text-tierra shrink-0" aria-hidden="true" />
-                {{ 'checkout.bankNote' | translate: i18n.locale() }}
-              </p>
+              @if (step() === 1) {
+                <button hlmBtn type="button" size="lg" id="checkout-next" class="w-full lg:w-auto lg:self-start" (click)="next()">
+                  {{ 'checkout.next' | translate: i18n.locale() }}
+                </button>
+              } @else {
+                <div class="flex gap-2">
+                  <button hlmBtn type="button" variant="outline" size="lg" id="checkout-back" [disabled]="sending()" (click)="step.set(1)">
+                    {{ 'checkout.backStep' | translate: i18n.locale() }}
+                  </button>
+                  <button hlmBtn type="submit" size="lg" id="checkout-submit" class="flex-1 lg:flex-none" [disabled]="payDisabled()">
+                    {{ submitLabel() }}
+                  </button>
+                </div>
+              }
+              @if (step() === 2) {
+                <p class="text-muted-foreground inline-flex items-center gap-1.5 text-xs" id="checkout-bank-note">
+                  <ng-icon name="lucideLock" class="text-tierra shrink-0" aria-hidden="true" />
+                  {{ 'checkout.bankNote' | translate: i18n.locale() }}
+                </p>
+              }
             </div>
           </form>
           }
@@ -473,6 +493,25 @@ export class Checkout {
   protected readonly legal = signal<Partial<Record<LegalKind, LegalDocument>>>({});
   protected readonly legalFailed = signal(false);
   protected readonly submitted = signal(false);
+  /** 1: your details and passengers; 2: billing, how much to pay and the terms. */
+  protected readonly step = signal<1 | 2>(1);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+
+  /** Goes to step 2 when step 1 is valid; otherwise shows its errors and focuses the first one. */
+  protected next(): void {
+    const { customer, passengers } = this.form.controls;
+    customer.markAllAsTouched();
+    passengers.markAllAsTouched();
+    if (customer.invalid || passengers.invalid) {
+      setTimeout(() => this.host.querySelector<HTMLElement>('#checkout-step-1 .ng-invalid:not(form, fieldset, div)')?.focus());
+      return;
+    }
+
+    this.step.set(2);
+    if (this.browser) {
+      window.scrollTo({ top: 0 });
+    }
+  }
   protected readonly sending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly token = signal<string | null>(null);
@@ -706,6 +745,10 @@ export class Checkout {
 
     this.submitted.set(true);
     this.form.markAllAsTouched();
+    // an error in your details or the passengers is shown where it is: back on step 1
+    if (this.form.controls.customer.invalid || this.form.controls.passengers.invalid) {
+      this.step.set(1);
+    }
     const selection = this.flow.selection();
     const hold = this.flow.hold();
     const documents = this.legal();

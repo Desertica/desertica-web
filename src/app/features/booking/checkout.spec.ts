@@ -24,7 +24,7 @@ const selection = (): BookingSelection => ({
   quote: QUOTE,
 });
 
-type CheckoutInternals = { form: Checkout['form'] };
+type CheckoutInternals = { form: Checkout['form']; step: { set(value: 1 | 2): void; (): 1 | 2 } };
 
 describe('Checkout', () => {
   let mock: ReturnType<typeof mockApi>;
@@ -89,10 +89,40 @@ describe('Checkout', () => {
     form.controls.accept.setValue(true);
   };
 
-  const submit = async (fixture: { nativeElement: HTMLElement }, ready: Parameters<typeof settle>[0]) => {
+  /** Step 2 (billing, payment, terms) without going through step 1's checks. */
+  const payStep = async (fixture: ReturnType<typeof TestBed.createComponent<Checkout>>) => {
+    (fixture.componentInstance as unknown as CheckoutInternals).step.set(2);
+    await settle(fixture);
+  };
+
+  const submit = async (fixture: ReturnType<typeof TestBed.createComponent<Checkout>>, ready: Parameters<typeof settle>[0]) => {
+    await payStep(fixture);
     (fixture.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await settle(ready);
   };
+
+  it('goes to the payment step only with valid details, and back without losing them', async () => {
+    const { fixture, form } = await mount();
+    const root = fixture.nativeElement as HTMLElement;
+    const internals = fixture.componentInstance as unknown as CheckoutInternals;
+
+    (root.querySelector('#checkout-next') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(internals.step()).toBe(1);
+    expect(root.textContent).toContain('This field is required');
+
+    fill(form);
+    (root.querySelector('#checkout-next') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(internals.step()).toBe(2);
+    expect(root.querySelector('#checkout-step-2')).not.toBeNull();
+    expect(root.querySelector('[aria-current="step"]')?.textContent).toContain('Payment');
+
+    (root.querySelector('#checkout-back') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(internals.step()).toBe(1);
+    expect((root.querySelector('#c-first') as HTMLInputElement).value).toBe('Ana');
+  });
 
   it('asks for a selection first when there is no seat hold', async () => {
     const { fixture } = await mount({}, false);
@@ -109,6 +139,13 @@ describe('Checkout', () => {
     expect(root.querySelector('#checkout-total')?.textContent).toMatch(/US\$\s158/);
     expect(root.querySelector('#checkout-timer')?.textContent).toMatch(/\d\d:\d\d/);
     expect(form.controls.passengers.length).toBe(3);
+    expect(root.querySelector('label[for="c-first"] .text-tierra')).not.toBeNull();
+    // WhatsApp is how bookings are handled, so the phone is required
+    expect(root.querySelector('label[for="c-phone"] .text-tierra')).not.toBeNull();
+    expect(root.querySelector('#checkout-step-1')).not.toBeNull();
+    expect(root.querySelector('#checkout-step-2')).toBeNull();
+
+    await payStep(fixture);
     expect(root.querySelector('#checkout-cancellation')?.textContent).toContain('No refunds if you cancel');
     expect(root.querySelector('#checkout-cancellation a')?.getAttribute('href')).toBe('/cancellation');
     const deposit = root.querySelector('label[for="k-deposit"]')?.textContent?.replace(/\s+/g, ' ');
@@ -123,9 +160,6 @@ describe('Checkout', () => {
     expect(root.textContent).not.toMatch(/\(version \d+\)/);
     expect(root.querySelectorAll('select, input[type="checkbox"]')).toHaveLength(0);
     expect(root.querySelector('app-required-note')).not.toBeNull();
-    expect(root.querySelector('label[for="c-first"] .text-tierra')).not.toBeNull();
-    // WhatsApp is how bookings are handled, so the phone is required
-    expect(root.querySelector('label[for="c-phone"] .text-tierra')).not.toBeNull();
     expect(root.querySelector('label[for="b-address"] .text-tierra')).toBeNull();
     expect(root.textContent).not.toContain('(optional)');
   });
@@ -175,6 +209,7 @@ describe('Checkout', () => {
 
   it('labels the button with the amount paid today', async () => {
     const { fixture, form } = await mount();
+    await payStep(fixture);
     const button = () => (fixture.nativeElement.querySelector('#checkout-submit') as HTMLElement).textContent?.trim();
     expect(button()).toMatch(/^Pay US\$\s158$/);
 
@@ -218,6 +253,7 @@ describe('Checkout', () => {
 
   it('starts with the payment chosen on the tour page', async () => {
     const { fixture, form } = await mount({}, true, { paymentKind: 'DEPOSIT' });
+    await payStep(fixture);
 
     expect(form.controls.paymentKind.value).toBe('DEPOSIT');
     expect((fixture.nativeElement.querySelector('#k-deposit') as HTMLInputElement).checked).toBe(true);
