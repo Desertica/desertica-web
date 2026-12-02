@@ -613,6 +613,12 @@
       "PRIVATE": "Private tour"
     },
     "passengers": "Passengers",
+    "todo": "Before the tour",
+    "paidAll": "Booking paid",
+    "payRest": "Pay the rest",
+    "payBooking": "Pay the booking",
+    "waiverOf": "Waiver of",
+    "help": "Questions or a date change? Message us on WhatsApp",
     "signWaiver": "Sign waiver"
   },
   "complaints": {

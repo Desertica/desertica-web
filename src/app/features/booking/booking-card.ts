@@ -27,7 +27,7 @@ import { TranslatePipe } from '../../core/i18n/translate-pipe';
           <div class="flex min-w-0 flex-col gap-1">
             <p class="font-heading text-lg leading-tight" id="booking-card-tour">{{ title() }}</p>
             <p>{{ date() }} · {{ time() }}</p>
-            <p class="text-muted-foreground">{{ 'myBooking.format.' + b.format | translate: i18n.locale() }} · {{ people() }}</p>
+            <p class="text-muted-foreground" id="booking-card-format">{{ 'myBooking.format.' + b.format | translate: i18n.locale() }} · {{ people() }}</p>
           </div>
         </div>
         @if (b.meetingPoint) {

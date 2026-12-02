@@ -9,15 +9,20 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCircle, lucideCircleCheck } from '@ng-icons/lucide';
+import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
 import { PurchaseTracker } from '../../core/analytics/purchase';
 import { BookingApi, type PublicBooking } from '../../core/api/booking-api';
 import { BookingFlow } from '../../core/booking/booking-flow';
+import { BookingCard } from './booking-card';
 import { CancellationNote } from './cancellation-note';
-import { formatMoney, limaDateLong, limaTime } from '../../core/booking/format';
+import { formatMoney, limaDateLong } from '../../core/booking/format';
 import { CatalogService } from '../../core/catalog/catalog';
 import { withLocale } from '../../core/i18n/catalogs';
 import { I18nService } from '../../core/i18n/i18n';
@@ -34,85 +39,90 @@ import { usePageMeta } from '../../core/seo/page-meta';
 @Component({
   selector: 'app-my-booking',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LoadError, CancellationNote, ReactiveFormsModule, RouterLink, TranslatePipe, HlmButton, HlmCardImports, HlmFieldImports, HlmInput],
+  imports: [LoadError, CancellationNote, BookingCard, NgIcon, ReactiveFormsModule, RouterLink, TranslatePipe, HlmBadge, HlmButton, HlmCardImports, HlmFieldImports, HlmInput, HlmSkeleton],
+  providers: [provideIcons({ lucideCircle, lucideCircleCheck })],
   template: `
-    <section class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-12 sm:px-6">
-      <h1 class="font-heading text-3xl">{{ 'myBooking.title' | translate: i18n.locale() }}</h1>
+    <section
+      class="mx-auto flex flex-col gap-6 px-4 py-12 sm:px-6"
+      [class]="booking() || loading() ? 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-10' : 'max-w-3xl'"
+    >
+      <h1 class="font-heading text-3xl lg:col-start-1 lg:row-start-1">{{ 'myBooking.title' | translate: i18n.locale() }}</h1>
 
       @if (booking(); as current) {
-        <section hlmCard>
-          <div hlmCardContent class="flex flex-col gap-3 text-sm">
-            <p>
-              {{ 'myBooking.reference' | translate: i18n.locale() }}:
-              <strong id="booking-reference">{{ current.reference }}</strong>
-            </p>
-            <p id="booking-status" class="font-medium">
-              {{ 'myBooking.status.' + current.status | translate: i18n.locale() }}
-            </p>
-            <p>{{ tourTitle() }}</p>
-            <p>{{ date() }} · {{ time() }}</p>
-            @if (current.meetingPoint) {
-              <p class="text-muted-foreground">{{ 'myBooking.meeting' | translate: i18n.locale() }}: {{ current.meetingPoint }}</p>
-            }
-            <p class="text-muted-foreground" id="booking-format">{{ 'myBooking.format.' + current.format | translate: i18n.locale() }}</p>
-            <p>
-              {{ current.adults ?? 0 }} {{ 'tour.adults' | translate: i18n.locale() }}
-              @if (current.children) {
-                · {{ current.children }} {{ 'tour.children' | translate: i18n.locale() }}
-              }
-            </p>
-            @if (current.passengers?.length) {
-              <p class="text-muted-foreground">
-                {{ 'myBooking.passengers' | translate: i18n.locale() }}: {{ passengerNames() }}
-              </p>
-            }
-            <dl class="border-border flex flex-col gap-1 rounded-3xl border p-4">
-              <div class="flex justify-between"><dt>{{ 'booking.total' | translate: i18n.locale() }}</dt><dd>{{ money(current.totalCents) }}</dd></div>
-              <div class="flex justify-between"><dt>{{ 'myBooking.paid' | translate: i18n.locale() }}</dt><dd id="booking-paid">{{ money(current.paidCents) }}</dd></div>
-              <div class="flex justify-between font-medium"><dt>{{ 'myBooking.pending' | translate: i18n.locale() }}</dt><dd>{{ money(current.pendingCents) }}</dd></div>
-            </dl>
-            @if (current.pendingCents > 0 && current.paidCents > 0) {
-              <p class="text-sm" id="booking-balance-due">{{ balanceDue(current.pendingCents) }}</p>
-            }
-            @if (current.status === 'PENDING_PAYMENT' && canPay()) {
-              <a hlmBtn class="w-fit" [routerLink]="['/checkout/payment', current.reference]">{{ 'myBooking.pay' | translate: i18n.locale() }}</a>
-            }
+        <!-- One copy of the booking card: first on phones, in the right column (sticky) on desktop. -->
+        <aside class="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span class="text-muted-foreground">{{ 'myBooking.reference' | translate: i18n.locale() }} <strong class="text-foreground" id="booking-reference">{{ current.reference }}</strong></span>
+            <span hlmBadge [variant]="current.status === 'CONFIRMED' || current.status === 'COMPLETED' ? 'default' : 'secondary'" id="booking-status">{{ 'myBooking.status.' + current.status | translate: i18n.locale() }}</span>
           </div>
-        </section>
+          <app-booking-card [booking]="current" />
+        </aside>
 
-        <section class="flex flex-col gap-2">
-          <h2 class="font-heading text-xl">{{ 'myBooking.cancellation' | translate: i18n.locale() }}</h2>
-          <app-cancellation-note id="my-booking-cancellation" />
-        </section>
-
-        @if (current.waivers?.length) {
-          <section class="flex flex-col gap-2">
-            <h2 class="font-heading text-xl">{{ 'myBooking.waivers' | translate: i18n.locale() }}</h2>
-            <ul class="text-sm">
-              @for (waiver of current.waivers; track waiver.token) {
-                <li class="flex flex-wrap items-center gap-x-3">
-                  <span>{{ waiver.passengerName ?? '—' }} · {{ 'myBooking.waiver.' + waiver.status | translate: i18n.locale() }}</span>
+        <div class="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2">
+          <!-- What is still to do before the tour, each with its own button. -->
+          <section hlmCard id="booking-todo"><div hlmCardContent class="flex flex-col gap-5">
+            <h2 class="font-heading text-xl">{{ 'myBooking.todo' | translate: i18n.locale() }}</h2>
+            <ul class="flex flex-col divide-y">
+              <li class="flex flex-wrap items-center justify-between gap-3 pb-4">
+                <span class="flex items-start gap-2">
+                  <ng-icon [name]="current.pendingCents > 0 ? 'lucideCircle' : 'lucideCircleCheck'" class="mt-0.5 shrink-0" [class.text-tierra]="current.pendingCents === 0" aria-hidden="true" />
+                  <span class="flex flex-col gap-0.5">
+                    <span class="font-medium">{{ (current.pendingCents === 0 ? 'myBooking.paidAll' : current.paidCents > 0 ? 'myBooking.payRest' : 'myBooking.payBooking') | translate: i18n.locale() }}</span>
+                    @if (current.pendingCents > 0 && current.paidCents > 0) {
+                      <span class="text-muted-foreground text-sm" id="booking-balance-due">{{ balanceDue(current.pendingCents) }}</span>
+                    }
+                  </span>
+                </span>
+                @if (current.status === 'PENDING_PAYMENT' && canPay()) {
+                  <a hlmBtn [routerLink]="['/checkout/payment', current.reference]" id="booking-pay">{{ 'myBooking.pay' | translate: i18n.locale() }} · {{ money(current.pendingCents) }}</a>
+                }
+              </li>
+              @for (waiver of current.waivers ?? []; track waiver.token) {
+                <li class="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <span class="flex items-start gap-2">
+                    <ng-icon [name]="waiver.status === 'SIGNED' ? 'lucideCircleCheck' : 'lucideCircle'" class="mt-0.5 shrink-0" [class.text-tierra]="waiver.status === 'SIGNED'" aria-hidden="true" />
+                    <span>{{ 'myBooking.waiverOf' | translate: i18n.locale() }} {{ waiver.passengerName ?? '—' }} · {{ 'myBooking.waiver.' + waiver.status | translate: i18n.locale() }}</span>
+                  </span>
                   @if (waiver.status === 'PENDING' && waiver.token) {
-                    <a class="underline underline-offset-4" [href]="waiverHref(waiver.token)">{{ 'myBooking.signWaiver' | translate: i18n.locale() }}</a>
+                    <!-- a full page load, not a router link: GTM skips pages whose URL carries a credential only on the first load -->
+                    <a hlmBtn variant="outline" size="sm" [href]="waiverHref(waiver.token)">{{ 'myBooking.signWaiver' | translate: i18n.locale() }}</a>
                   }
                 </li>
               }
-            </ul>
-          </section>
-        }
-
-        @if (current.documents?.length) {
-          <section class="flex flex-col gap-2">
-            <h2 class="font-heading text-xl">{{ 'myBooking.documents' | translate: i18n.locale() }}</h2>
-            <ul class="text-sm">
-              @for (document of current.documents; track document.number) {
-                <li><a [href]="document.pdfUrl" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">{{ document.number }}</a></li>
+              @if (current.passengers?.length) {
+                <li class="text-muted-foreground pt-4 text-sm">{{ 'myBooking.passengers' | translate: i18n.locale() }}: {{ passengerNames() }}</li>
               }
             </ul>
+            @if (whatsapp(); as href) {
+              <a hlmBtn variant="outline" class="w-full sm:w-fit" [href]="href" target="_blank" rel="noopener noreferrer" id="booking-whatsapp">
+                {{ 'myBooking.help' | translate: i18n.locale() }}
+              </a>
+            }
+          </div></section>
+
+          @if (current.documents?.length) {
+            <section hlmCard><div hlmCardContent class="flex flex-col gap-3">
+              <h2 class="font-heading text-xl">{{ 'myBooking.documents' | translate: i18n.locale() }}</h2>
+              <ul class="flex flex-col gap-1 text-sm">
+                @for (document of current.documents; track document.number) {
+                  <li><a [href]="document.pdfUrl" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">{{ document.number }}</a></li>
+                }
+              </ul>
+            </div></section>
+          }
+
+          <section class="flex flex-col gap-2 text-sm">
+            <h2 class="font-heading text-lg">{{ 'myBooking.cancellation' | translate: i18n.locale() }}</h2>
+            <app-cancellation-note id="my-booking-cancellation" />
           </section>
-        }
+        </div>
       } @else if (loading()) {
-        <p role="status">{{ 'myBooking.loading' | translate: i18n.locale() }}</p>
+        <!-- while the booking loads: the shape of what is coming, not a blank page -->
+        <hlm-skeleton class="h-40 w-full lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-72" />
+        <div role="status" class="lg:col-start-1 lg:row-start-2">
+          <span class="sr-only">{{ 'myBooking.loading' | translate: i18n.locale() }}</span>
+          <hlm-skeleton class="h-56 w-full" />
+        </div>
       } @else {
         <p class="text-muted-foreground">{{ 'myBooking.lead' | translate: i18n.locale() }}</p>
         @if (denied()) {
@@ -175,11 +185,6 @@ export class MyBooking {
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
   });
 
-  protected readonly tourTitle = computed(() => {
-    const slug = this.booking()?.tourSlug;
-    const tour = slug ? this.catalog.tourById(slug) : undefined;
-    return tour ? this.i18n.t(tour.titleKey) : (slug ?? '');
-  });
   protected readonly date = computed(() => {
     const at = this.booking()?.startsAt;
     return at ? limaDateLong(at, this.i18n.locale()) : '';
@@ -188,14 +193,11 @@ export class MyBooking {
   protected balanceDue(pendingCents: number): string {
     return this.i18n.t('myBooking.balanceDue').replace('{balance}', this.money(pendingCents)).replace('{date}', this.date());
   }
-  protected readonly time = computed(() => {
-    const at = this.booking()?.startsAt;
-    return at ? limaTime(at, this.i18n.locale()) : '';
-  });
   protected readonly passengerNames = computed(() =>
     (this.booking()?.passengers ?? []).map((person) => `${person.firstName} ${person.lastName}`).join(', '),
   );
   protected readonly canPay = computed(() => (this.booking()?.paymentOptions.length ?? 0) > 0);
+  protected readonly whatsapp = computed(() => this.catalog.contact().whatsapp);
 
   /** A full page load, not a router link: GTM skips pages whose URL carries a credential only on the first load. */
   protected waiverHref(token: string): string {

@@ -613,6 +613,12 @@
       "PRIVATE": "Tour privado"
     },
     "passengers": "Pasajeros",
+    "todo": "Antes del tour",
+    "paidAll": "Reserva pagada",
+    "payRest": "Pagar el resto",
+    "payBooking": "Pagar la reserva",
+    "waiverOf": "Descargo de",
+    "help": "¿Dudas o cambio de fecha? Escríbenos por WhatsApp",
     "signWaiver": "Firmar descargo"
   },
   "complaints": {
