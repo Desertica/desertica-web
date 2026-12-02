@@ -196,8 +196,10 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
           </div>
         } @else {
           @if (!paid()) {
-          <form class="flex flex-col gap-8" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <!-- one white card per block, like the summary on the right -->
+          <form class="flex flex-col gap-6" [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <app-required-note />
+            <div hlmCard><div hlmCardContent>
             <fieldset hlmFieldSet [formGroup]="form.controls.customer">
               <legend hlmFieldLegend>{{ 'checkout.customer' | translate: i18n.locale() }}</legend>
               <div class="grid gap-4 sm:grid-cols-2">
@@ -260,7 +262,9 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 </div>
               </div>
             </fieldset>
+            </div></div>
 
+            <div hlmCard><div hlmCardContent>
             <fieldset hlmFieldSet>
               <legend hlmFieldLegend>{{ 'checkout.passengers' | translate: i18n.locale() }}</legend>
               <p class="text-muted-foreground text-sm">{{ 'checkout.passengersLead' | translate: i18n.locale() }}</p>
@@ -283,7 +287,9 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 </div>
               }
             </fieldset>
+            </div></div>
 
+            <div hlmCard><div hlmCardContent>
             <fieldset hlmFieldSet [formGroup]="form.controls.billing">
               <legend hlmFieldLegend>{{ 'checkout.billing' | translate: i18n.locale() }}</legend>
               <p class="text-muted-foreground text-sm">{{ 'checkout.billingLead' | translate: i18n.locale() }}</p>
@@ -334,7 +340,9 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 </div>
               </div>
             </fieldset>
+            </div></div>
 
+            <div hlmCard><div hlmCardContent>
             <fieldset hlmFieldSet>
               <legend hlmFieldLegend>{{ 'checkout.payment' | translate: i18n.locale() }}</legend>
               <hlm-radio-group class="grid w-full gap-3 sm:grid-cols-2" name="paymentKind" [value]="form.controls.paymentKind.value" (valueChange)="onPaymentKind($event)">
@@ -357,12 +365,16 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 }
               </hlm-radio-group>
             </fieldset>
+            </div></div>
 
+            <div hlmCard><div hlmCardContent>
             <div hlmField>
               <label hlmFieldLabel for="b-notes">{{ 'checkout.notes' | translate: i18n.locale() }}</label>
               <textarea hlmTextarea id="b-notes" rows="3" maxlength="1000" [formControl]="form.controls.notes"></textarea>
             </div>
+            </div></div>
 
+            <div hlmCard><div hlmCardContent>
             <fieldset hlmFieldSet>
               <legend hlmFieldLegend>{{ 'checkout.legal' | translate: i18n.locale() }}</legend>
               @if (legalFailed()) {
@@ -382,6 +394,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 <a routerLink="/complaints" class="underline underline-offset-4 focus-visible:underline">{{ 'checkout.complaints' | translate: i18n.locale() }}</a>
               </p>
             </fieldset>
+            </div></div>
 
             <app-turnstile (tokenChange)="token.set($event)" />
             @if (submitted() && turnstileRequired() && !token()) {
