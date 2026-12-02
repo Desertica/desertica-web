@@ -134,7 +134,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
   ],
   providers: [provideIcons({ lucideArrowLeft, lucideChevronDown, lucideClock, lucideLock })],
   template: `
-    <section class="mx-auto max-w-6xl px-4 pt-6 pb-44 sm:px-6 lg:pt-10 lg:pb-16">
+    <section class="mx-auto max-w-6xl px-4 pt-6 pb-36 sm:px-6 lg:pt-10 lg:pb-16">
       @if (!summary() || (!flow.hold() && !booked())) {
         <div class="mx-auto flex max-w-3xl flex-col gap-6">
           <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
@@ -174,7 +174,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
           <div class="flex min-w-0 flex-col gap-6">
             <!-- 3rem tall, like the countdown band, so the form card and the summary card start at the same height -->
             <div class="flex items-center gap-2 lg:h-12">
-              <button hlmBtn type="button" variant="ghost" size="icon" class="-ms-2 shrink-0" id="checkout-page-back" [attr.aria-label]="'checkoutHeader.back' | translate: i18n.locale()" (click)="location.back()">
+              <button hlmBtn type="button" variant="ghost" size="icon" class="-ms-3 shrink-0" id="checkout-page-back" [attr.aria-label]="'checkoutHeader.back' | translate: i18n.locale()" (click)="location.back()">
                 <ng-icon name="lucideArrowLeft" aria-hidden="true" />
               </button>
               <h1 class="font-heading text-3xl">{{ 'checkout.title' | translate: i18n.locale() }}</h1>
@@ -195,7 +195,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
           @if (!paid()) {
           <!-- The two steps are stacked cards (as Airbnb and Viator): the open one has its fields and buttons; the other shows only its title, or a line with what you entered. -->
           <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <div hlmCard id="checkout-card-1"><div hlmCardContent class="flex flex-col gap-8">
+            <div hlmCard id="checkout-card-1" class="max-sm:[--card-spacing:--spacing(5)]"><div hlmCardContent class="flex flex-col gap-8">
             <div class="flex items-start justify-between gap-3">
               <h2 class="font-heading flex items-center gap-3 text-2xl" [attr.aria-current]="step() === 1 ? 'step' : null">
                 <span class="flex size-7 shrink-0 items-center justify-center border text-sm font-semibold" [class.border-tierra]="step() === 1" [class.text-tierra]="step() === 1" aria-hidden="true">1</span>
@@ -206,7 +206,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
               }
             </div>
             @if (step() === 1) {
-            <app-required-note />
+            <app-required-note class="-mt-5" />
             <div id="checkout-step-1" class="flex flex-col gap-8">
             <fieldset hlmFieldSet [formGroup]="form.controls.customer">
               <!-- the card title already says "Your details" -->
@@ -309,13 +309,13 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
             }
             </div></div>
 
-            <div hlmCard id="checkout-card-2"><div hlmCardContent class="flex flex-col gap-8">
+            <div hlmCard id="checkout-card-2" class="max-sm:[--card-spacing:--spacing(5)]"><div hlmCardContent class="flex flex-col gap-8">
             <h2 class="font-heading flex items-center gap-3 text-2xl" [class.text-muted-foreground]="step() === 1" [attr.aria-current]="step() === 2 ? 'step' : null">
               <span class="flex size-7 shrink-0 items-center justify-center border text-sm font-semibold" [class.border-tierra]="step() === 2" [class.text-tierra]="step() === 2" aria-hidden="true">2</span>
               {{ 'checkout.stepPay' | translate: i18n.locale() }}
             </h2>
             @if (step() === 2) {
-            <app-required-note />
+            <app-required-note class="-mt-5" />
             <div id="checkout-step-2" class="flex flex-col gap-8">
             <fieldset hlmFieldSet [formGroup]="form.controls.billing">
               <legend hlmFieldLegend>{{ 'checkout.billing' | translate: i18n.locale() }}</legend>
