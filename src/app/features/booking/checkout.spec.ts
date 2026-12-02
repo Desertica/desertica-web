@@ -84,7 +84,7 @@ describe('Checkout', () => {
 
   const fill = (form: Checkout['form'], overrides: { docType?: 'BOLETA' | 'FACTURA'; idDocNumber?: string; idDocType?: 'DNI' | 'RUC' } = {}) => {
     form.controls.customer.patchValue({ firstName: 'Ana', lastName: 'Perez', email: 'ana@example.com', phone: '+51987654321', country: 'PE' });
-    form.controls.passengers.controls.forEach((person, index) => person.setValue({ firstName: `Pax${index}`, lastName: 'Perez' }));
+    form.controls.passengers.controls.forEach((person, index) => person.setValue({ firstName: `Pax${index}`, lastName: 'Perez', idDocType: 'DNI', idDocNumber: `1234567${index}` }));
     form.controls.billing.patchValue({
       docType: overrides.docType ?? 'BOLETA',
       idDocType: overrides.idDocType ?? 'DNI',
@@ -206,6 +206,7 @@ describe('Checkout', () => {
       locale: 'en',
     });
     expect((call?.body as { passengers: unknown[] }).passengers).toHaveLength(3);
+    expect((call?.body as { passengers: unknown[] }).passengers[1]).toEqual({ firstName: 'Pax1', lastName: 'Perez', idDocType: 'DNI', idDocNumber: '12345671' });
     expect(call?.body).not.toHaveProperty('attribution');
     expect(call?.body).not.toHaveProperty('anonymousId');
     expect(call?.body).not.toHaveProperty('turnstileToken');
@@ -326,6 +327,19 @@ describe('Checkout', () => {
     expect(mock.calls.find((item) => item.path === '/public/bookings')?.body).toMatchObject({
       billing: { docType: 'FACTURA', idDocType: 'RUC', idDocNumber: '20123456789', address: 'Av. Lima 123' },
     });
+  });
+
+  it('asks each passenger for a document that fits its type, a passport by default from abroad', async () => {
+    const { fixture, form } = await mount();
+    fill(form);
+    form.controls.passengers.at(2).patchValue({ idDocNumber: '12' });
+    (fixture.componentInstance as unknown as { next(): void }).next();
+    await settle(fixture);
+    expect((fixture.componentInstance as unknown as CheckoutInternals).step()).toBe(1);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('does not match the type');
+
+    form.controls.customer.patchValue({ country: 'AR' });
+    expect(form.controls.passengers.at(0).controls.idDocType.value).toBe('PASSPORT');
   });
 
   describe('receipt (RCP art. 8)', () => {

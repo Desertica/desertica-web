@@ -16,7 +16,6 @@ import {
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLock } from '@ng-icons/lucide';
-import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmRadioGroupImports } from '@spartan-ng/helm/radio-group';
 import { AnalyticsService, centsToMajor } from '../../core/analytics/analytics';
@@ -68,17 +67,24 @@ const TIERRA = '#a64e34';
 const INK = '#2a261f';
 const MUTED = '#6b645b';
 const BORDER = '#d6cfc2';
+const WASH = '#f3ede3';
+const WHITE = '#ffffff';
 const SQUARE = { borderRadius: '0px' };
 
 /**
- * Culqi's window in the site's three colours (the tokens in styles.css, in hex): olive for the
- * banner, the amount and the pay button, sand for the background, tierra for the accents (focus,
- * links, icons), as in the site's header. Square corners like the rest of the site. With `rules`
- * set Culqi drops `defaultStyle` for the banner, so the banner and amount carry rules of their own.
+ * Culqi's classic look with the side menu ("Checkout clásico v4 - menú sidebar" in Culqi's docs),
+ * in the site's three colours: an olive banner with the mark, title and amount; a sand body; tierra
+ * for the selected method, focus, links and notices. Square corners like the rest of the site.
+ * Culqi draws the side menu only when two or more methods are on; with cards alone it is one column.
+ * With `rules` set Culqi drops `defaultStyle` for the banner, so the banner has a rule of its own.
  */
 const CULQI_APPEARANCE = {
   theme: 'default',
-  menuType: 'select',
+  hiddenCulqiLogo: false,
+  hiddenBannerContent: false,
+  hiddenBanner: false,
+  hiddenToolBarAmount: false,
+  menuType: 'sidebar',
   defaultStyle: {
     bannerColor: OLIVE,
     buttonBackground: OLIVE,
@@ -100,15 +106,27 @@ const CULQI_APPEARANCE = {
   rules: {
     '.Culqi-Main-Container': { ...SQUARE, background: SAND },
     '.Culqi-ToolBanner': { background: OLIVE, color: SAND },
-    '.Culqi-Toolbar-Price': { background: '#ffffff', color: OLIVE },
+    '.Culqi-Toolbar-Price': { background: SAND, color: OLIVE },
     '.Culqi-Label': { color: INK },
-    '.Culqi-Input': { ...SQUARE, background: '#ffffff', border: `1px solid ${BORDER}` },
-    '.Culqi-Input:focus': { border: `1px solid ${TIERRA}` },
-    '.Culqi-Button': { ...SQUARE, background: OLIVE, color: SAND },
+    '.Culqi-Input': { ...SQUARE, background: WHITE, border: `1px solid ${BORDER}`, boxShadow: 'none' },
+    '.Culqi-Input:focus': { border: `1px solid ${TIERRA}`, boxShadow: `0 0 0 1px ${TIERRA}`, outline: 'none' },
+    '.Culqi-Button': { ...SQUARE, background: OLIVE, color: SAND, border: 'none', outline: 'none', boxShadow: 'none' },
     '.Culqi-Button:disabled': { background: '#e9e4da', color: MUTED },
     '.Culqi-Text-Link': { color: TIERRA },
-    '.Culqi-message-warning': { ...SQUARE, background: '#f3ede3', color: INK },
+    '.Culqi-Menu': { background: SAND, color: INK },
+    '.Culqi-Menu .Culqi-Icon': { color: INK },
+    '.Culqi-Menu-item': { background: SAND, color: INK },
+    '.Culqi-Menu-item.active': { background: WASH, color: TIERRA, borderLeft: `3px solid ${TIERRA}` },
+    '.Culqi-Menu-Item': { background: SAND, color: INK },
+    '.Culqi-Menu-Item.active': { background: WASH, color: TIERRA, borderLeft: `3px solid ${TIERRA}` },
+    '.Culqi-Menu-Item-Text': { color: INK },
+    '.Culqi-Menu-Selected': { color: TIERRA },
+    '.Culqi-Menu-Options': { background: SAND },
+    '.Culqi-Menu-Options-Hover': { background: WASH, color: TIERRA },
+    '.Culqi-message-warning': { ...SQUARE, background: WASH, color: INK },
     '.Culqi-message-warning .Culqi-Icon': { color: TIERRA },
+    '.Culqi-message-info': { ...SQUARE, background: WASH, color: INK },
+    '.Culqi-message-info .Culqi-Icon': { color: TIERRA },
   },
 };
 
@@ -123,7 +141,7 @@ const CULQI_APPEARANCE = {
   selector: 'app-payment-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
-  imports: [NgTemplateOutlet, NgIcon, TranslatePipe, HlmButton, HlmLabel, HlmRadioGroupImports],
+  imports: [NgTemplateOutlet, NgIcon, TranslatePipe, HlmLabel, HlmRadioGroupImports],
   providers: [provideIcons({ lucideLock })],
   template: `
     @if (phase() === 'success' || phase() === 'pending') {
@@ -225,22 +243,14 @@ const CULQI_APPEARANCE = {
         </p>
       }
 
-      <div class="flex flex-col gap-2 lg:items-end">
-        <button
-          hlmBtn
-          type="button"
-          size="lg"
-          id="payment-continue"
-          class="w-full lg:w-auto"
-          [disabled]="busy() || !canContinue()"
-          [attr.aria-busy]="busy()"
-          (click)="continue()"
-        >
-          {{ (provider() === 'CULQI' ? 'payment.pay' : 'payment.continue') | translate: i18n.locale() }}
-          @if (kind()) {
-            · {{ money(amountOf(kind())) }}
-          }
-        </button>
+    }
+
+    <!-- Culqi draws its card form (and its own pay button) in this box, last in both layouts; it stays
+         in the DOM between attempts so open() can find it. -->
+    @if (shown().length && phase() !== 'success' && phase() !== 'pending') {
+      <div class="flex flex-col gap-2" [class.hidden]="phase() !== 'ready'">
+        <!-- Culqi's frame fills this box and does not report its height: room for its banner, fields and notice, less the e-mail field when it is hidden. -->
+        <div #culqiHost id="culqi-checkout" class="w-full" [class]="email() ? 'h-[580px]' : 'h-[620px]'"></div>
         <p class="text-muted-foreground inline-flex items-center gap-1.5 text-xs" id="payment-bank-note">
           <ng-icon name="lucideLock" class="text-tierra shrink-0" aria-hidden="true" />
           {{ 'checkout.bankNote' | translate: i18n.locale() }}
@@ -276,10 +286,10 @@ export class PaymentStep {
   readonly reference = input.required<string>();
   /** `paidCents` before this payment; the API must report more than this. */
   readonly paidBefore = input(0);
-  /** Kind already chosen (the checkout): no gateway or amount choice is shown, and the parent's button calls `start()`. */
+  /** Kind already chosen (the checkout): no gateway or amount choice is shown, only the card form. */
   readonly preset = input<PaymentKind | null>(null);
-  /** Opens the gateway as soon as it has loaded (the checkout, right after the booking is created). */
-  readonly autoStart = input(false);
+  /** The customer's e-mail when the page knows it: Culqi then hides its own e-mail field. */
+  readonly email = input<string | null>(null);
   readonly settled = output<PaymentOutcome>();
 
   protected readonly i18n = inject(I18nService);
@@ -290,11 +300,8 @@ export class PaymentStep {
   protected readonly detail = signal<string | null>(null);
   private readonly culqiReady = signal(false);
   readonly busy = computed(() => ['processing', 'confirming'].includes(this.phase()));
-  /** Charging, or already paid: the parent's pay button should wait. (Closing Culqi's window sends no event, so 'ready' does not count.) */
-  readonly active = computed(() => this.phase() !== 'choose' && this.phase() !== 'ready');
   private readonly catalog = inject(CatalogService);
   protected readonly whatsapp = computed(() => this.catalog.contact().whatsapp);
-  private autoStarted = false;
 
   /** Culqi needs its public key to be configured. */
   protected readonly shown = computed(() =>
@@ -308,6 +315,7 @@ export class PaymentStep {
   );
 
   private readonly result = viewChild<ElementRef<HTMLElement>>('result');
+  private readonly culqiHost = viewChild<ElementRef<HTMLElement>>('culqiHost');
 
   private culqi: CulqiGlobals | null = null;
   private deviceId: string | undefined;
@@ -330,10 +338,11 @@ export class PaymentStep {
       });
     });
 
+    // The card form sits in the page: it is drawn as soon as Culqi has loaded, again for a new amount
+    // and again after a failed attempt (each Checkout is built for one amount).
     effect(() => {
-      if (this.autoStart() && this.canContinue() && !this.autoStarted) {
-        this.autoStarted = true;
-        untracked(() => void this.start());
+      if (this.canContinue() && this.kind() && this.phase() === 'choose' && this.culqiHost()) {
+        untracked(() => this.continue());
       }
     });
 
@@ -382,33 +391,16 @@ export class PaymentStep {
     return preset && kinds.includes(preset) ? preset : (kinds[0] ?? '');
   }
 
-  /** Opens the gateway for the chosen amount (the parent's button in compact mode). */
-  start(): Promise<void> {
-    return this.continue();
-  }
-
-  protected async continue(): Promise<void> {
-    const provider = this.provider();
+  private continue(): void {
     const kind = this.kind();
-    if (!provider || !kind || this.busy()) {
-      return;
+    if (this.provider() && kind && !this.busy()) {
+      this.openCulqi(kind);
     }
-
-    this.error.set(null);
-    this.detail.set(null);
-    this.analytics.track('add_payment_info', {
-      currency: this.currency(),
-      value: centsToMajor(this.amountOf(kind)),
-      payment_type: 'culqi',
-      event_id: this.reference(),
-    });
-
-    this.openCulqi(kind);
   }
 
   // ----------------------------------------------------------------------------------- Culqi
 
-  /** Loads Culqi.js ahead of the click so the modal opens at once. */
+  /** Loads Culqi.js and its 3DS script; the card form is drawn once both are ready. */
   private async prepare(): Promise<void> {
     if (this.provider() !== 'CULQI' || this.culqi || !this.config.culqiPublicKey) {
       return;
@@ -435,17 +427,22 @@ export class PaymentStep {
   private openCulqi(kind: PaymentKind): void {
     const culqi = this.culqi;
     const publicKey = this.config.culqiPublicKey;
-    if (!culqi || !publicKey) {
+    const host = this.culqiHost()?.nativeElement;
+    if (!culqi || !publicKey || !host) {
       return;
     }
     this.dropCheckout();
-    const origin = this.document.defaultView?.location.origin ?? '';
+    host.replaceChildren();
+    const email = this.email();
     const checkout = new culqi.Checkout(publicKey, {
       settings: { title: SITE_TITLE, currency: this.currency(), amount: this.amountOf(kind) },
+      ...(email ? { client: { email } } : {}),
       options: {
         lang: this.i18n.locale() === 'es' ? 'es' : 'en',
         installments: false,
-        modal: true,
+        // Embedded in the page instead of a pop-up: Culqi draws into the host box.
+        modal: false,
+        container: `#${host.id}`,
         // The API charges a token, so only the card flow is offered.
         paymentMethods: {
           tarjeta: true,
@@ -457,8 +454,11 @@ export class PaymentStep {
         },
         paymentMethodsSort: ['tarjeta'],
       },
-      // Culqi does not draw SVG: the PNG of the olive mark.
-      appearance: { ...CULQI_APPEARANCE, logo: `${origin}/brand/mark-on-olive.png` },
+      appearance: {
+        ...CULQI_APPEARANCE,
+        hiddenEmail: !!email,
+        ...(culqi.logo ? { logo: culqi.logo } : {}),
+      },
     });
     checkout.culqi = () => void this.onCulqiResult(kind, checkout);
     this.checkout = checkout;
@@ -485,6 +485,14 @@ export class PaymentStep {
     }
     checkout.close();
     this.dropCheckout();
+    this.error.set(null);
+    this.detail.set(null);
+    this.analytics.track('add_payment_info', {
+      currency: this.currency(),
+      value: centsToMajor(this.amountOf(kind)),
+      payment_type: 'culqi',
+      event_id: this.reference(),
+    });
     this.phase.set('processing');
     const first = await this.api.culqiCharge(
       this.target(),

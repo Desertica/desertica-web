@@ -98,8 +98,6 @@ describe('CheckoutPayment', () => {
 
     (root.querySelector('#kind-DEPOSIT') as HTMLElement).click();
     await settle(fixture);
-    (root.querySelector('#payment-continue') as HTMLButtonElement).click();
-    await settle(fixture, 10);
     emitToken();
     await new Promise((resolve) => setTimeout(resolve, 30));
     await settle(fixture);
@@ -122,8 +120,6 @@ describe('CheckoutPayment', () => {
     });
     const root = fixture.nativeElement as HTMLElement;
 
-    (root.querySelector('#payment-continue') as HTMLButtonElement).click();
-    await settle(fixture, 10);
     emitToken();
     await new Promise((resolve) => setTimeout(resolve, 80));
     await settle(fixture);

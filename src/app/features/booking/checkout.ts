@@ -81,8 +81,20 @@ const text = (max: number, required = true) =>
     validators: [...(required ? [Validators.required] : []), Validators.maxLength(max)],
   });
 
-function personGroup() {
-  return new FormGroup({ firstName: text(80), lastName: text(80) });
+/** A traveller as on their document: names and the document itself (DNI, CE or passport). */
+function personGroup(idDocType: IdDocType = 'DNI') {
+  const type = new FormControl<IdDocType>(idDocType, { nonNullable: true });
+  // On the number itself, so the field turns red and takes the focus like the others.
+  const number = new FormControl('', {
+    nonNullable: true,
+    validators: [
+      Validators.required,
+      Validators.maxLength(12),
+      (control) => (!control.value?.trim() || isValidIdDocument(type.value, control.value) ? null : { document: true }),
+    ],
+  });
+  type.valueChanges.subscribe(() => number.updateValueAndValidity());
+  return new FormGroup({ firstName: text(80), lastName: text(80), idDocType: type, idDocNumber: number });
 }
 
 /** The document number has to fit the document type, and a factura needs an address. */
@@ -281,20 +293,43 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
               <legend hlmFieldLegend>{{ 'checkout.passengers' | translate: i18n.locale() }}</legend>
               <p class="text-muted-foreground text-sm">{{ 'checkout.passengersLead' | translate: i18n.locale() }}</p>
               @for (passenger of form.controls.passengers.controls; track $index) {
-                <div class="grid gap-4 sm:grid-cols-2" [formGroup]="passenger">
-                  <div hlmField>
-                    <label hlmFieldLabel [for]="'p-first-' + $index">{{ 'checkout.passenger' | translate: i18n.locale() }} {{ $index + 1 }} · {{ 'checkout.firstName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
-                    <input hlmInput [id]="'p-first-' + $index" required formControlName="firstName" maxlength="80" />
-                    @if (invalid(passenger.controls.firstName)) {
-                      <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
-                    }
-                  </div>
-                  <div hlmField>
-                    <label hlmFieldLabel [for]="'p-last-' + $index">{{ 'checkout.passenger' | translate: i18n.locale() }} {{ $index + 1 }} · {{ 'checkout.lastName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
-                    <input hlmInput [id]="'p-last-' + $index" required formControlName="lastName" maxlength="80" />
-                    @if (invalid(passenger.controls.lastName)) {
-                      <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
-                    }
+                <div role="group" [attr.aria-labelledby]="'p-title-' + $index" class="flex flex-col gap-4" [class]="$index ? 'border-border border-t pt-6' : ''" [formGroup]="passenger">
+                  <p class="font-medium" [id]="'p-title-' + $index">{{ 'checkout.passenger' | translate: i18n.locale() }} {{ $index + 1 }}</p>
+                  <div class="grid gap-4 sm:grid-cols-2">
+                    <div hlmField>
+                      <label hlmFieldLabel [for]="'p-first-' + $index">{{ 'checkout.firstName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                      <input hlmInput [id]="'p-first-' + $index" required formControlName="firstName" maxlength="80" />
+                      @if (invalid(passenger.controls.firstName)) {
+                        <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
+                      }
+                    </div>
+                    <div hlmField>
+                      <label hlmFieldLabel [for]="'p-last-' + $index">{{ 'checkout.lastName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                      <input hlmInput [id]="'p-last-' + $index" required formControlName="lastName" maxlength="80" />
+                      @if (invalid(passenger.controls.lastName)) {
+                        <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
+                      }
+                    </div>
+                    <div hlmField>
+                      <label hlmFieldLabel [for]="'p-doctype-' + $index">{{ 'checkout.docType' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                      <hlm-select formControlName="idDocType" [itemToString]="docLabel">
+                        <hlm-select-trigger [buttonId]="'p-doctype-' + $index" class="w-full">
+                          <hlm-select-value />
+                        </hlm-select-trigger>
+                        <hlm-select-content *hlmSelectPortal>
+                          @for (type of passengerDocTypes; track type) {
+                            <hlm-select-item [value]="type">{{ 'checkout.doc.' + type | translate: i18n.locale() }}</hlm-select-item>
+                          }
+                        </hlm-select-content>
+                      </hlm-select>
+                    </div>
+                    <div hlmField>
+                      <label hlmFieldLabel [for]="'p-doc-' + $index">{{ 'checkout.docNumber' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                      <input hlmInput [id]="'p-doc-' + $index" required formControlName="idDocNumber" maxlength="12" autocomplete="off" />
+                      @if (invalid(passenger.controls.idDocNumber)) {
+                        <hlm-field-error [forceShow]="true">{{ (passenger.controls.idDocNumber.hasError('required') ? 'checkout.errorRequired' : 'checkout.errorDocument') | translate: i18n.locale() }}</hlm-field-error>
+                      }
+                    </div>
                   </div>
                 </div>
               }
@@ -591,6 +626,7 @@ export class Checkout {
   });
 
   protected readonly docTypes = signal<readonly IdDocType[]>(billingDocTypes('BOLETA'));
+  protected readonly passengerDocTypes = billingDocTypes('BOLETA');
   private readonly publicData = inject(PublicData);
   /** What the customer ticked: `none` is a boleta without their data ("CLIENTES VARIOS"). */
   private readonly billingChoice = signal<BillingMode>('none');
@@ -686,7 +722,7 @@ export class Checkout {
       this.form.controls.paymentKind.setValue(selection.paymentKind ?? 'FULL');
       const party = selection.adults + selection.children;
       while (this.form.controls.passengers.length < party) {
-        this.form.controls.passengers.push(personGroup());
+        this.form.controls.passengers.push(personGroup(this.defaultDocType()));
       }
 
       void this.loadLegal();
@@ -709,7 +745,14 @@ export class Checkout {
     this.form.controls.customer.valueChanges.subscribe((customer) => {
       const first = this.form.controls.passengers.at(0);
       if (first?.pristine) {
-        first.setValue({ firstName: customer.firstName ?? '', lastName: customer.lastName ?? '' }, { emitEvent: false });
+        first.patchValue({ firstName: customer.firstName ?? '', lastName: customer.lastName ?? '' }, { emitEvent: false });
+      }
+
+      // Travellers from abroad usually carry a passport: untouched document types follow the country.
+      for (const person of this.form.controls.passengers.controls) {
+        if (person.controls.idDocType.pristine) {
+          person.controls.idDocType.setValue(this.defaultDocType(), { emitEvent: false });
+        }
       }
 
       const billing = this.form.controls.billing.controls.name;
@@ -731,6 +774,10 @@ export class Checkout {
     }
 
     this.onDocType(mode === 'factura' ? 'FACTURA' : 'BOLETA');
+  }
+
+  private defaultDocType(): IdDocType {
+    return this.form.controls.customer.controls.country.value === 'PE' ? 'DNI' : 'PASSPORT';
   }
 
   protected invalid(control: AbstractControl): boolean {
@@ -920,6 +967,8 @@ export class Checkout {
       passengers: value.passengers.map((person) => ({
         firstName: person.firstName.trim(),
         lastName: person.lastName.trim(),
+        idDocType: person.idDocType,
+        idDocNumber: person.idDocNumber.trim(),
       })),
       // Without billing the API issues a boleta without the buyer's data (only up to the cap).
       ...(this.billingMode() === 'none'

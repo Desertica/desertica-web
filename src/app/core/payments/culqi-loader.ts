@@ -41,7 +41,15 @@ export type Culqi3DS = {
   reset(): void;
 };
 
-export type CulqiGlobals = { Checkout: CulqiCheckoutConstructor; threeDS: Culqi3DS };
+export type CulqiGlobals = {
+  Checkout: CulqiCheckoutConstructor;
+  threeDS: Culqi3DS;
+  /** The site's mark for Culqi's banner, as a data URL; missing if it could not be read. */
+  logo?: string;
+};
+
+/** Square PNG: Culqi draws neither SVG nor an image it cannot fetch from its own frame. */
+export const CULQI_LOGO_SRC = '/brand/mark-checkout.png';
 
 type CulqiWindow = Window & {
   CulqiCheckout?: CulqiCheckoutConstructor;
@@ -58,7 +66,8 @@ export class CulqiLoader {
   private readonly document = inject(DOCUMENT);
 
   async load(): Promise<CulqiGlobals> {
-    await Promise.all([
+    const [logo] = await Promise.all([
+      this.logo(),
       loadScript(this.document, CULQI_CHECKOUT_SRC),
       loadScript(this.document, CULQI_3DS_SRC),
     ]);
@@ -67,6 +76,28 @@ export class CulqiLoader {
       throw new Error('culqi_unavailable');
     }
 
-    return { Checkout: view.CulqiCheckout, threeDS: view.Culqi3DS };
+    return { Checkout: view.CulqiCheckout, threeDS: view.Culqi3DS, logo };
+  }
+
+  /**
+   * The mark inlined as a data URL: Culqi's frame (https) does not load an image from an http
+   * origin such as localhost, and a data URL shows the same everywhere. Without it Culqi shows its own.
+   */
+  private async logo(): Promise<string | undefined> {
+    try {
+      const response = await fetch(CULQI_LOGO_SRC);
+      if (!response.ok) {
+        return undefined;
+      }
+      const blob = await response.blob();
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return undefined;
+    }
   }
 }

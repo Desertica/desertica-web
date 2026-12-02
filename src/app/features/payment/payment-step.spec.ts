@@ -46,7 +46,7 @@ function fakeCulqi() {
     checkout,
     built,
     threeDS,
-    load: vi.fn(async () => ({ Checkout, threeDS })),
+    load: vi.fn(async () => ({ Checkout, threeDS, logo: 'data:image/png;base64,bWFyaw==' })),
     /** What Culqi does when its window yields a token. */
     emitToken: () => {
       checkout.token = { id: 'tkn_test_1', email: 'ana@example.com' };
@@ -84,7 +84,7 @@ describe('PaymentStep', () => {
       options?: PaymentOption[];
       paidBefore?: number;
       preset?: PaymentKind;
-      autoStart?: boolean;
+      email?: string;
     } = {},
   ) => {
     const fixture = TestBed.createComponent(PaymentStep);
@@ -97,7 +97,7 @@ describe('PaymentStep', () => {
     fixture.componentRef.setInput('reference', 'DES-2026-0001');
     fixture.componentRef.setInput('paidBefore', options.paidBefore ?? 0);
     fixture.componentRef.setInput('preset', options.preset ?? null);
-    fixture.componentRef.setInput('autoStart', options.autoStart ?? false);
+    fixture.componentRef.setInput('email', options.email ?? null);
     await settle(fixture);
     const root = fixture.nativeElement as HTMLElement;
     const click = async (selector: string) => {
@@ -136,13 +136,16 @@ describe('PaymentStep', () => {
   });
 
   describe('inside the checkout (preset amount)', () => {
-    it('opens Culqi at once for the chosen amount, with no choice of its own', async () => {
+    it('draws the card form at once for the chosen amount, with no choice of its own', async () => {
       await setup();
-      const { root } = await mount({ preset: 'DEPOSIT', autoStart: true });
+      const { root } = await mount({ preset: 'DEPOSIT', email: 'ana@example.com' });
 
       expect(culqi.checkout.open).toHaveBeenCalledTimes(1);
       expect(culqi.built.at(-1)?.config.settings).toMatchObject({ amount: 3160 });
-      expect(root.querySelector('#payment-continue')).toBeNull();
+      // The page knows the e-mail, so Culqi does not ask for it again.
+      expect(culqi.built.at(-1)?.config.client).toEqual({ email: 'ana@example.com' });
+      expect(culqi.built.at(-1)?.config.appearance).toMatchObject({ hiddenEmail: true });
+      expect(root.querySelector('#culqi-checkout')).not.toBeNull();
       expect(root.querySelector('[name="payment-kind"]')).toBeNull();
     });
 
@@ -151,14 +154,13 @@ describe('PaymentStep', () => {
       mock = mockApi({
         'POST /public/bookings/*/payments/culqi-charge': () => ({ status: 201, body: { paymentId: '6f9619ff-8b86-4011-b42d-00c04fc964ff', status: 'FAILED' } }),
       });
-      const { fixture, root } = await mount({ preset: 'FULL', autoStart: true });
+      const { fixture, root } = await mount({ preset: 'FULL' });
       culqi.emitToken();
       await settle(fixture, 10);
 
       expect(root.querySelector('#payment-error')).not.toBeNull();
       expect(root.querySelector('#payment-help')?.textContent).toContain('try again');
-      expect(fixture.componentInstance.active()).toBe(false);
-      await fixture.componentInstance.start();
+      // A fresh card form is drawn for the next attempt.
       expect(culqi.checkout.open).toHaveBeenCalledTimes(2);
     });
   });
@@ -169,7 +171,7 @@ describe('PaymentStep', () => {
       body: { paymentId: '6f9619ff-8b86-4011-b42d-00c04fc964ff', status, ...extra },
     });
 
-    it('opens Culqi.js with the amount in minor units and sends the token to the API', async () => {
+    it('draws Culqi in the page with the amount in minor units and sends the token to the API', async () => {
       await setup();
       let reads = 0;
       mock = mockApi({
@@ -177,10 +179,11 @@ describe('PaymentStep', () => {
         'GET /public/bookings/*': () => ({ body: reads++ < 1 ? publicBooking() : PAID }),
       });
       const { root, click, outcomes } = await mount();
+      expect(culqi.built.at(-1)?.config.settings.amount).toBe(15800);
+      // A new amount draws a new form.
       await click('#kind-DEPOSIT');
       expect(culqi.threeDS.publicKey).toBe('pk_test_abc');
 
-      await click('#payment-continue');
       const window = culqi.built.at(-1)!;
       expect(window.publicKey).toBe('pk_test_abc');
       expect(window.config.settings).toEqual({
@@ -189,19 +192,24 @@ describe('PaymentStep', () => {
         amount: 3160,
       });
       expect(window.config.options).toMatchObject({
-        modal: true,
+        modal: false,
+        container: '#culqi-checkout',
         paymentMethods: { tarjeta: true, yape: false },
       });
       expect(window.config.appearance).toMatchObject({
-        defaultStyle: { buttonBackground: '#5a6b3e' },
+        menuType: 'sidebar',
+        logo: 'data:image/png;base64,bWFyaw==',
+        defaultStyle: { bannerColor: '#5a6b3e', menuColor: '#a64e34' },
       });
+      expect(window.config.client).toBeUndefined();
       expect(culqi.checkout.open).toHaveBeenCalled();
+      expect(track).not.toHaveBeenCalled();
+
+      culqi.emitToken();
       expect(track).toHaveBeenCalledWith(
         'add_payment_info',
         expect.objectContaining({ payment_type: 'culqi', value: 31.6 }),
       );
-
-      culqi.emitToken();
       await vi.waitFor(() => expect(root.querySelector('#payment-success')).not.toBeNull());
 
       const charge = mock.calls.find((call) => call.path.endsWith('/culqi-charge'));
@@ -229,8 +237,7 @@ describe('PaymentStep', () => {
             : chargeBody('SUCCEEDED'),
         'GET /public/bookings/*': () => ({ body: reads++ < 1 ? publicBooking() : PAID }),
       });
-      const { click, outcomes } = await mount();
-      await click('#payment-continue');
+      const { outcomes } = await mount();
       culqi.emitToken();
       await new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -284,8 +291,7 @@ describe('PaymentStep', () => {
         'POST /public/bookings/*/payments/culqi-charge': () =>
           chargeBody('REQUIRES_ACTION', { action: { type: 'THREE_DS', parameters: {} } }),
       });
-      const { click } = await mount({ currency: 'PEN' });
-      await click('#payment-continue');
+      await mount({ currency: 'PEN' });
       culqi.emitToken();
       await new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -298,8 +304,7 @@ describe('PaymentStep', () => {
         'POST /public/bookings/*/payments/culqi-charge': () =>
           chargeBody('FAILED', { failureMessage: 'Insufficient funds' }),
       });
-      const { root, click, outcomes } = await mount();
-      await click('#payment-continue');
+      const { root, outcomes } = await mount();
       culqi.emitToken();
       await new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -314,8 +319,7 @@ describe('PaymentStep', () => {
         'POST /public/bookings/*/payments/culqi-charge': () =>
           chargeBody('REQUIRES_ACTION', { action: { type: 'THREE_DS' } }),
       });
-      const { root, click, fixture } = await mount();
-      await click('#payment-continue');
+      const { root, fixture } = await mount();
       culqi.emitToken();
       await new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -325,7 +329,7 @@ describe('PaymentStep', () => {
       expect(root.querySelector('#payment-error')?.textContent).toContain(
         'verification was cancelled',
       );
-      expect(root.querySelector('#payment-continue')).not.toBeNull();
+      expect(culqi.checkout.open).toHaveBeenCalledTimes(2);
 
       // A message that arrives after the window was closed must not repeat the charge.
       window.dispatchEvent(
@@ -348,11 +352,10 @@ describe('PaymentStep', () => {
           body: { paymentId: '6f9619ff-8b86-4011-b42d-00c04fc964ff', status: 'SUCCEEDED' },
         }),
       });
-      const { root, click, outcomes } = await mount({
+      const { root, outcomes } = await mount({
         target: { type: 'link', token: 'link-token-1' },
         options: [{ provider: 'CULQI', kinds: ['FULL'] }],
       });
-      await click('#payment-continue');
       culqi.emitToken();
       await new Promise((resolve) => setTimeout(resolve, 20));
 
