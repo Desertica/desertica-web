@@ -14,6 +14,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideLock } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmRadioGroupImports } from '@spartan-ng/helm/radio-group';
@@ -66,14 +68,16 @@ const SITE_TITLE = 'Desértica';
 @Component({
   selector: 'app-payment-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, TranslatePipe, HlmButton, HlmLabel, HlmRadioGroupImports],
+  host: { class: 'flex flex-col gap-6' },
+  imports: [NgTemplateOutlet, NgIcon, TranslatePipe, HlmButton, HlmLabel, HlmRadioGroupImports],
+  providers: [provideIcons({ lucideLock })],
   template: `
     @if (phase() === 'success' || phase() === 'pending') {
       <div
         #result
         tabindex="-1"
         role="status"
-        class="border-border flex flex-col gap-2 rounded-3xl border p-5 outline-none"
+        class="border-border flex flex-col gap-2 border p-5 outline-none"
         [id]="phase() === 'success' ? 'payment-success' : 'payment-pending'"
       >
         <h2 class="font-heading text-xl">
@@ -95,7 +99,7 @@ const SITE_TITLE = 'Desértica';
     } @else if (preset()) {
       <!-- Compact: the amount was chosen in the checkout and its own button pays; only progress and errors show here. -->
       @if (error(); as message) {
-        <div class="border-destructive/40 flex flex-col gap-2 rounded-3xl border p-4" role="alert" id="payment-error">
+        <div class="border-destructive/40 flex flex-col gap-2 border p-4" role="alert" id="payment-error">
           <p class="text-destructive text-sm font-medium">
             {{ message | translate: i18n.locale() }}
             @if (detail()) {
@@ -111,95 +115,83 @@ const SITE_TITLE = 'Desértica';
         </p>
       }
     } @else {
-      <p class="text-sm">
-        {{ 'booking.currency' | translate: i18n.locale() }}:
-        <strong id="payment-currency">{{ currency() }}</strong>
-      </p>
-
-      <fieldset class="flex flex-col gap-3" [disabled]="busy()">
-        <legend class="font-medium">{{ 'payment.gateway' | translate: i18n.locale() }}</legend>
-        <hlm-radio-group
-          class="w-full"
-          name="payment-provider"
-          [value]="provider()"
-          (valueChange)="onProvider($event)"
-        >
-          @for (option of shown(); track option.provider) {
-            <label hlmLabel class="flex items-center gap-3" [for]="'provider-' + option.provider">
-              <hlm-radio [value]="option.provider" [inputId]="'provider-' + option.provider"
-                ><hlm-radio-indicator indicator
-              /></hlm-radio>
-              {{ 'payment.provider.' + option.provider | translate: i18n.locale() }}
-            </label>
-          }
-        </hlm-radio-group>
-      </fieldset>
-
+      <!-- How much: option cards when there is a choice, otherwise the amount itself. -->
       @if (kinds().length > 1) {
         <fieldset class="flex flex-col gap-3" [disabled]="busy()">
-          <legend class="font-medium">{{ 'checkout.payment' | translate: i18n.locale() }}</legend>
-          <hlm-radio-group
-            class="w-full"
-            name="payment-kind"
-            [value]="kind()"
-            (valueChange)="onKind($event)"
-          >
+          <legend class="font-heading mb-3 text-lg">{{ 'checkout.payment' | translate: i18n.locale() }}</legend>
+          <hlm-radio-group class="grid w-full gap-3 sm:grid-cols-2" name="payment-kind" [value]="kind()" (valueChange)="onKind($event)">
             @for (item of kinds(); track item) {
-              <label hlmLabel class="flex items-center gap-3" [for]="'kind-' + item">
-                <hlm-radio [value]="item" [inputId]="'kind-' + item"
-                  ><hlm-radio-indicator indicator
-                /></hlm-radio>
-                {{ 'payment.kind.' + item | translate: i18n.locale() }} ·
-                {{ money(amountOf(item)) }}
+              <label hlmLabel [for]="'kind-' + item" class="border-input bg-card hover:bg-muted/50 flex w-full cursor-pointer items-center gap-3 border px-4 py-3.5 [&:has([data-checked=true])]:border-primary">
+                <hlm-radio [value]="item" [inputId]="'kind-' + item"><hlm-radio-indicator indicator /></hlm-radio>
+                <span class="flex flex-col gap-0.5">
+                  <span class="text-sm">{{ 'payment.kind.' + item | translate: i18n.locale() }}</span>
+                  <span class="font-heading text-xl tabular-nums">{{ money(amountOf(item)) }}</span>
+                </span>
               </label>
             }
           </hlm-radio-group>
         </fieldset>
       } @else if (kind()) {
-        <p class="text-sm">
-          {{ 'payment.kind.' + kind() | translate: i18n.locale() }}:
-          <strong id="payment-amount">{{ money(amountOf(kind())) }}</strong>
-        </p>
+        <div class="border-border flex items-baseline justify-between gap-3 border-y py-4">
+          <span>{{ 'payment.kind.' + kind() | translate: i18n.locale() }}</span>
+          <strong class="font-heading text-2xl tabular-nums" id="payment-amount">{{ money(amountOf(kind())) }}</strong>
+        </div>
+      }
+
+      <!-- Only one gateway today (Culqi): it is picked on its own and the note under the button names it. -->
+      @if (shown().length > 1) {
+        <fieldset class="flex flex-col gap-3" [disabled]="busy()">
+          <legend class="font-medium">{{ 'payment.gateway' | translate: i18n.locale() }}</legend>
+          <hlm-radio-group class="w-full" name="payment-provider" [value]="provider()" (valueChange)="onProvider($event)">
+            @for (option of shown(); track option.provider) {
+              <label hlmLabel class="flex items-center gap-3" [for]="'provider-' + option.provider">
+                <hlm-radio [value]="option.provider" [inputId]="'provider-' + option.provider"><hlm-radio-indicator indicator /></hlm-radio>
+                {{ 'payment.provider.' + option.provider | translate: i18n.locale() }}
+              </label>
+            }
+          </hlm-radio-group>
+        </fieldset>
       }
 
       @if (error(); as message) {
-        <p class="text-destructive text-sm" role="alert" id="payment-error">
-          {{ message | translate: i18n.locale() }}
-          @if (detail()) {
-            <span> {{ detail() }}</span>
-          }
-        </p>
+        <div class="border-destructive/40 flex flex-col gap-2 border p-4" role="alert" id="payment-error">
+          <p class="text-destructive text-sm font-medium">
+            {{ message | translate: i18n.locale() }}
+            @if (detail()) {
+              <span> {{ detail() }}</span>
+            }
+          </p>
+          <ng-container *ngTemplateOutlet="help" />
+        </div>
       }
 
       @if (phase() === 'processing' || phase() === 'confirming') {
         <p role="status" id="payment-working" class="text-sm">
-          {{
-            (phase() === 'processing' ? 'payment.processing' : 'payment.confirming')
-              | translate: i18n.locale()
-          }}
+          {{ (phase() === 'processing' ? 'payment.processing' : 'payment.confirming') | translate: i18n.locale() }}
         </p>
       }
 
-      <button
-        hlmBtn
-        type="button"
-        size="lg"
-        id="payment-continue"
-        class="w-fit"
-        [disabled]="busy() || !canContinue()"
-        [attr.aria-busy]="busy()"
-        (click)="continue()"
-      >
-        {{
-          (provider() === 'CULQI' ? 'payment.pay' : 'payment.continue') | translate: i18n.locale()
-        }}
-        @if (kind()) {
-          · {{ money(amountOf(kind())) }}
-        }
-      </button>
-      @if (error()) {
-        <ng-container *ngTemplateOutlet="help" />
-      }
+      <div class="flex flex-col gap-2 lg:items-end">
+        <button
+          hlmBtn
+          type="button"
+          size="lg"
+          id="payment-continue"
+          class="w-full lg:w-auto"
+          [disabled]="busy() || !canContinue()"
+          [attr.aria-busy]="busy()"
+          (click)="continue()"
+        >
+          {{ (provider() === 'CULQI' ? 'payment.pay' : 'payment.continue') | translate: i18n.locale() }}
+          @if (kind()) {
+            · {{ money(amountOf(kind())) }}
+          }
+        </button>
+        <p class="text-muted-foreground inline-flex items-center gap-1.5 text-xs" id="payment-bank-note">
+          <ng-icon name="lucideLock" class="text-tierra shrink-0" aria-hidden="true" />
+          {{ 'checkout.bankNote' | translate: i18n.locale() }}
+        </p>
+      </div>
     }
 
     <ng-template #help>

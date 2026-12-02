@@ -59,7 +59,8 @@ describe('PayLink', () => {
     expect(root.querySelector('#pay-amount')?.textContent).toBe('US$\u00a0126.40');
     expect(root.textContent).toContain('Remaining balance');
     expect(root.textContent).toContain('Dune buggy');
-    expect(root.textContent).toContain('Card (Culqi)');
+    expect(root.querySelector('#payment-bank-note')?.textContent).toContain('Culqi');
+    expect(root.querySelector('#provider-CULQI')).toBeNull();
     // One kind only, so there is no deposit/full choice.
     expect(root.querySelector('[name="payment-kind"]')).toBeNull();
     expect(root.querySelector('#pay-rest')).toBeNull();

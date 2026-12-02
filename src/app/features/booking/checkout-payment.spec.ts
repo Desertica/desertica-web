@@ -86,10 +86,11 @@ describe('CheckoutPayment', () => {
 
     expect(mock?.calls[0]?.headers.get('x-booking-token')).toBe('access-1');
     expect(root.querySelector('#payment-reference')?.textContent).toBe('DES-2026-0001');
-    expect(root.textContent).toContain('Card (Culqi)');
+    expect(root.querySelector('#payment-bank-note')?.textContent).toContain('Culqi');
+    expect(root.querySelector('#provider-CULQI')).toBeNull();
     // The deposit is the API's number, not a rate computed here.
-    expect(root.textContent).toContain('Full amount · US$\u00a0158');
-    expect(root.textContent).toContain('Deposit · US$\u00a031.60');
+    expect(root.textContent).toMatch(/Full amount\s*US\$\s158/);
+    expect(root.textContent).toMatch(/Deposit\s*US\$\s31\.60/);
   });
 
   it('pays, waits for the API to report it, then publishes purchase once with the numbered id', async () => {

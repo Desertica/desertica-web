@@ -109,14 +109,16 @@ describe('PaymentStep', () => {
     it('offers what the API allows, in USD and PEN, and hides Culqi without its key', async () => {
       await setup();
       const usd = await mount();
-      expect(usd.root.textContent).toContain('Card (Culqi)');
-      expect(usd.root.textContent).toContain('Full amount · US$\u00a0158');
-      expect(usd.root.textContent).toContain('Deposit · US$\u00a031.60');
+      expect(usd.root.querySelector('#payment-bank-note')?.textContent).toContain('Culqi');
+    expect(usd.root.querySelector('#provider-CULQI')).toBeNull();
+      expect(usd.root.textContent).toMatch(/Full amount\s*US\$\s158/);
+      expect(usd.root.textContent).toMatch(/Deposit\s*US\$\s31\.60/);
       TestBed.resetTestingModule();
 
       await setup();
       const pen = await mount({ currency: 'PEN' });
-      expect(pen.root.textContent).toContain('Card (Culqi)');
+      expect(pen.root.querySelector('#payment-bank-note')?.textContent).toContain('Culqi');
+    expect(pen.root.querySelector('#provider-CULQI')).toBeNull();
       TestBed.resetTestingModule();
 
       await setup({ culqiPublicKey: null });
@@ -173,7 +175,6 @@ describe('PaymentStep', () => {
         'GET /public/bookings/*': () => ({ body: reads++ < 1 ? publicBooking() : PAID }),
       });
       const { root, click, outcomes } = await mount();
-      await click('#provider-CULQI');
       await click('#kind-DEPOSIT');
       expect(culqi.checkout.publicKey).toBe('pk_test_abc');
       expect(culqi.threeDS.publicKey).toBe('pk_test_abc');
@@ -224,7 +225,6 @@ describe('PaymentStep', () => {
         'GET /public/bookings/*': () => ({ body: reads++ < 1 ? publicBooking() : PAID }),
       });
       const { click, outcomes } = await mount();
-      await click('#provider-CULQI');
       await click('#payment-continue');
       culqi.emitToken();
       await new Promise((resolve) => setTimeout(resolve, 20));
@@ -294,7 +294,6 @@ describe('PaymentStep', () => {
           chargeBody('FAILED', { failureMessage: 'Insufficient funds' }),
       });
       const { root, click, outcomes } = await mount();
-      await click('#provider-CULQI');
       await click('#payment-continue');
       culqi.emitToken();
       await new Promise((resolve) => setTimeout(resolve, 20));
@@ -311,7 +310,6 @@ describe('PaymentStep', () => {
           chargeBody('REQUIRES_ACTION', { action: { type: 'THREE_DS' } }),
       });
       const { root, click, fixture } = await mount();
-      await click('#provider-CULQI');
       await click('#payment-continue');
       culqi.emitToken();
       await new Promise((resolve) => setTimeout(resolve, 20));
