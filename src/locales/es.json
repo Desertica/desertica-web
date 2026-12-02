@@ -491,7 +491,6 @@
     "firstName": "Nombres",
     "lastName": "Apellidos",
     "email": "Correo",
-    "phone": "Teléfono",
     "country": "País",
     "passengers": "Pasajeros",
     "passengersLead": "Un registro por viajero, tal como figura en su documento.",

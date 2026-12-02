@@ -491,7 +491,6 @@
     "firstName": "First name",
     "lastName": "Last name",
     "email": "Email",
-    "phone": "Phone",
     "country": "Country",
     "passengers": "Passengers",
     "passengersLead": "One entry per traveller, as it appears on their ID.",

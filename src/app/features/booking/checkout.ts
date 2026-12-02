@@ -238,7 +238,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                   }
                 </div>
                 <div hlmField class="min-w-0">
-                  <label hlmFieldLabel for="c-phone">{{ 'checkout.phone' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                  <label hlmFieldLabel for="c-phone">{{ 'contact.whatsapp' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
                   <div hlmInputGroup class="min-w-0">
                     <hlm-input-group-addon class="ps-1">
                       <app-phone-country buttonId="c-phone-country" [country]="phoneCountry()" (countryChange)="onPhoneCountry($event)" />
