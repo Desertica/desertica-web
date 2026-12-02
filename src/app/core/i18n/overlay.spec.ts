@@ -22,7 +22,7 @@ describe('translate with a CMS overlay', () => {
   // Keys made editable in docs/TEXTOS-EDITABLES.md: they must exist in both catalogs and yield to the CMS.
   it.each([
     'booking.title', 'booking.lead', 'booking.noAvailability', 'booking.holdNote', 'booking.taxIncluded',
-    'checkout.title', 'checkout.empty', 'checkout.passengersLead', 'checkout.billingLead',
+    'checkout.title', 'checkout.empty', 'checkout.passengersLead', 'checkout.receiptLead',
     'payment.successTitle', 'payment.successBody', 'payment.pendingTitle', 'payment.pendingBody',
     'myBooking.lead', 'complaints.lead', 'complaints.legalNote', 'complaints.doneTitle', 'waiver.thanks',
   ])('lets the CMS override %s', (key) => {

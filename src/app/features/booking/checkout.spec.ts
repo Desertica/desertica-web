@@ -10,6 +10,7 @@ import { stubMatchMedia } from '../../testing/match-media';
 import { mockApi } from '../../testing/mock-api';
 import { settle } from '../../testing/settle';
 import { CheckoutStep } from '../../core/booking/checkout-step';
+import { loadPublicApi } from '../../testing/public-api';
 import { Checkout } from './checkout';
 
 const selection = (): BookingSelection => ({
@@ -25,7 +26,11 @@ const selection = (): BookingSelection => ({
   quote: QUOTE,
 });
 
-type CheckoutInternals = { form: Checkout['form']; step: { set(value: 1 | 2): void; (): 1 | 2 } };
+type CheckoutInternals = {
+  form: Checkout['form'];
+  step: { set(value: 1 | 2): void; (): 1 | 2 };
+  setBillingMode(mode: 'none' | 'named' | 'factura'): void;
+};
 
 describe('Checkout', () => {
   let mock: ReturnType<typeof mockApi>;
@@ -308,6 +313,7 @@ describe('Checkout', () => {
 
   it('sends a factura with a RUC and requires an address', async () => {
     const { fixture, form } = await mount();
+    (fixture.componentInstance as unknown as CheckoutInternals).setBillingMode('factura');
     fill(form, { docType: 'FACTURA', idDocType: 'RUC', idDocNumber: '20123456789' });
     form.controls.billing.controls.address.setValue('');
     await submit(fixture, fixture);
@@ -318,6 +324,49 @@ describe('Checkout', () => {
     await submit(fixture, fixture);
     expect(mock.calls.find((item) => item.path === '/public/bookings')?.body).toMatchObject({
       billing: { docType: 'FACTURA', idDocType: 'RUC', idDocNumber: '20123456789', address: 'Av. Lima 123' },
+    });
+  });
+
+  describe('receipt (RCP art. 8)', () => {
+    const rules = { depositPercent: 30, availabilityMonths: 3, adultsMin: 1, childrenMin: 0, peopleMax: 12, anonymousBoletaMaxCents: 70000 };
+    const inPen = (totalCents: number) => ({ currency: 'PEN' as const, quote: { ...QUOTE, totalCents } });
+
+    it('asks for nothing in PEN up to the cap and books without billing', async () => {
+      loadPublicApi(TestBed, { rules });
+      const { fixture, form } = await mount({}, true, inPen(36000));
+      fill(form);
+      await payStep(fixture);
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.querySelector('#checkout-billing-lead')?.textContent).toContain('We email you your electronic receipt.');
+      expect(host.querySelector('#b-number')).toBeNull();
+
+      await submit(fixture, fixture);
+      const body = mock.calls.find((item) => item.path === '/public/bookings')?.body as Record<string, unknown>;
+      expect(body).toBeDefined();
+      expect(body['billing']).toBeUndefined();
+    });
+
+    it('puts the contact name and the document on the boleta when asked', async () => {
+      loadPublicApi(TestBed, { rules });
+      const { fixture, form } = await mount({}, true, inPen(36000));
+      (fixture.componentInstance as unknown as CheckoutInternals).setBillingMode('named');
+      fill(form, { idDocNumber: '87654321' });
+      await submit(fixture, fixture);
+      expect(mock.calls.find((item) => item.path === '/public/bookings')?.body).toMatchObject({
+        billing: { docType: 'BOLETA', name: 'Ana Perez', idDocType: 'DNI', idDocNumber: '87654321' },
+      });
+    });
+
+    it('requires the document above the cap and in USD, and says why', async () => {
+      loadPublicApi(TestBed, { rules });
+      const { fixture } = await mount({}, true, inPen(72000));
+      await payStep(fixture);
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.querySelector('#checkout-billing-lead')?.textContent).toContain('with your ID on it');
+      expect(host.querySelector('#b-number')).not.toBeNull();
+      const named = host.querySelector('hlm-checkbox[inputid="b-named"], hlm-checkbox:has(#b-named)');
+      expect(named?.hasAttribute('data-disabled')).toBe(true);
+      expect(named?.querySelector('span')).not.toBeNull(); // the tick
     });
   });
 

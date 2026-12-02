@@ -24,7 +24,7 @@ type PublicApi = Parameters<typeof loadPublicApi>[1];
 /** What the booking system says about the tour and the party. */
 const API: PublicApi = {
   tours: [publicTour({ format: 'BOTH', languages: ['es', 'en'] })],
-  rules: { depositPercent: 20, availabilityMonths: 3, adultsMin: 1, childrenMin: 0, peopleMax: 12 },
+  rules: { depositPercent: 20, availabilityMonths: 3, adultsMin: 1, childrenMin: 0, peopleMax: 12, anonymousBoletaMaxCents: 0 },
 };
 
 describe('BookingPanel', () => {
@@ -102,6 +102,7 @@ describe('BookingPanel', () => {
           adultsMin: 2,
           childrenMin: 0,
           peopleMax: 3,
+          anonymousBoletaMaxCents: 0,
         },
       },
     );

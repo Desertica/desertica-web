@@ -16,7 +16,7 @@ describe('CMS setting defaults', () => {
     expect(DEFAULT_INTRO_STYLE.accent).toBe('#5a6b3e');
   });
 
-  const rules = { depositPercent: 30, availabilityMonths: 6, adultsMin: 1, childrenMin: 0, peopleMax: 8 };
+  const rules = { depositPercent: 30, availabilityMonths: 6, adultsMin: 1, childrenMin: 0, peopleMax: 8, anonymousBoletaMaxCents: 0 };
 
   it('takes limits and deposit from the API rules and falls back when they are missing or not valid', () => {
     expect(withBookingDefaults(null, rules)).toMatchObject({ depositRate: 0.3, peopleMax: 8, adultsMin: 1 });
@@ -67,7 +67,7 @@ describe('CMS setting defaults', () => {
 describe('availability window', () => {
   it('defaults to three months and caps what the API can ask for', () => {
     const months = (availabilityMonths: number) =>
-      withBookingDefaults({}, { depositPercent: 20, adultsMin: 1, childrenMin: 0, peopleMax: 12, availabilityMonths }).availabilityMonths;
+      withBookingDefaults({}, { depositPercent: 20, adultsMin: 1, childrenMin: 0, peopleMax: 12, availabilityMonths, anonymousBoletaMaxCents: 0 }).availabilityMonths;
     expect(withBookingDefaults({}).availabilityMonths).toBe(3);
     expect(months(6)).toBe(6);
     expect(months(0)).toBe(3);

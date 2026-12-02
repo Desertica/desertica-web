@@ -10,6 +10,7 @@ import {
   computed,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -38,6 +39,7 @@ import { AnalyticsService, centsToMajor } from '../../core/analytics/analytics';
 import { tourItem } from '../../core/analytics/items';
 import { AttributionService } from '../../core/analytics/attribution';
 import { ConsentService } from '../../core/analytics/consent';
+import { PublicData } from '../../core/api/public-data';
 import { BookingApi, type CreatePublicBooking, type LegalDocument, type PayTarget, type PublicBooking } from '../../core/api/booking-api';
 import { PurchaseTracker } from '../../core/analytics/purchase';
 import { PUBLIC_CONFIG } from '../../core/config/public-config';
@@ -65,6 +67,7 @@ import { TranslatePipe } from '../../core/i18n/translate-pipe';
 import { usePageMeta } from '../../core/seo/page-meta';
 
 type LegalKind = 'TERMS' | 'PRIVACY' | 'CANCELLATION';
+type BillingMode = 'none' | 'named' | 'factura';
 const LEGAL_KINDS: readonly LegalKind[] = ['TERMS', 'PRIVACY', 'CANCELLATION'];
 const LEGAL_PATH: Record<LegalKind, string> = {
   TERMS: '/terms',
@@ -318,55 +321,68 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
             @if (step() === 2) {
             <app-required-note class="-mt-5" />
             <div id="checkout-step-2" class="flex flex-col gap-8">
-            <fieldset hlmFieldSet [formGroup]="form.controls.billing">
+            <!-- RCP art. 8: up to the cap a boleta may go without the buyer's data; above it, it carries their document. -->
+            <fieldset hlmFieldSet [formGroup]="form.controls.billing" id="checkout-billing">
               <legend hlmFieldLegend>{{ 'checkout.billing' | translate: i18n.locale() }}</legend>
-              <p class="text-muted-foreground text-sm">{{ 'checkout.billingLead' | translate: i18n.locale() }}</p>
-              <hlm-radio-group class="w-full" name="billing-docType" [value]="form.controls.billing.controls.docType.value" (valueChange)="onDocType($event)">
-                <label hlmLabel class="flex items-center gap-3" for="b-boleta">
-                  <hlm-radio value="BOLETA" inputId="b-boleta"><hlm-radio-indicator indicator /></hlm-radio>
-                  {{ 'checkout.boleta' | translate: i18n.locale() }}
+              <p class="text-muted-foreground text-sm" id="checkout-billing-lead">{{ (receiptNeedsId() ? 'checkout.receiptNeedsId' : 'checkout.receiptLead') | translate: i18n.locale() }}</p>
+              <div class="flex flex-col gap-3">
+                <label hlmLabel class="flex items-center gap-3" for="b-named">
+                  <hlm-checkbox inputId="b-named" [checked]="billingMode() === 'named'" [disabled]="!!booked() || (receiptNeedsId() && billingMode() === 'named')" (checkedChange)="setBillingMode($event ? 'named' : 'none')" />
+                  {{ 'checkout.receiptNamed' | translate: i18n.locale() }}
                 </label>
                 <label hlmLabel class="flex items-center gap-3" for="b-factura">
-                  <hlm-radio value="FACTURA" inputId="b-factura"><hlm-radio-indicator indicator /></hlm-radio>
-                  {{ 'checkout.factura' | translate: i18n.locale() }}
+                  <hlm-checkbox inputId="b-factura" [checked]="billingMode() === 'factura'" [disabled]="!!booked()" (checkedChange)="setBillingMode($event ? 'factura' : 'none')" />
+                  {{ 'checkout.receiptFactura' | translate: i18n.locale() }}
                 </label>
-              </hlm-radio-group>
-              <div class="grid gap-4 sm:grid-cols-2">
-                <div hlmField>
-                  <label hlmFieldLabel for="b-type">{{ 'checkout.docType' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
-                  <hlm-select formControlName="idDocType" [itemToString]="docLabel">
-                    <hlm-select-trigger buttonId="b-type" class="w-full">
-                      <hlm-select-value />
-                    </hlm-select-trigger>
-                    <hlm-select-content *hlmSelectPortal>
-                      @for (type of docTypes(); track type) {
-                        <hlm-select-item [value]="type">{{ 'checkout.doc.' + type | translate: i18n.locale() }}</hlm-select-item>
-                      }
-                    </hlm-select-content>
-                  </hlm-select>
-                </div>
-                <div hlmField>
-                  <label hlmFieldLabel for="b-number">{{ 'checkout.docNumber' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
-                  <input hlmInput id="b-number" required formControlName="idDocNumber" maxlength="12" autocomplete="off" />
-                  @if (submitted() && form.controls.billing.hasError('document')) {
-                    <hlm-field-error [forceShow]="true">{{ 'checkout.errorDocument' | translate: i18n.locale() }}</hlm-field-error>
-                  }
-                </div>
-                <div hlmField class="sm:col-span-2">
-                  <label hlmFieldLabel for="b-name">{{ 'checkout.billingName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
-                  <input hlmInput id="b-name" required formControlName="name" maxlength="200" />
-                  @if (invalid(form.controls.billing.controls.name)) {
-                    <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
-                  }
-                </div>
-                <div hlmField class="sm:col-span-2">
-                  <label hlmFieldLabel for="b-address">{{ 'checkout.address' | translate: i18n.locale() }}@if (factura()) { <span class="text-tierra" aria-hidden="true">*</span>}</label>
-                  <input hlmInput id="b-address" [required]="factura()" formControlName="address" maxlength="200" autocomplete="street-address" />
-                  @if (submitted() && form.controls.billing.hasError('address')) {
-                    <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
-                  }
-                </div>
               </div>
+              @if (billingMode() === 'named') {
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div hlmField>
+                    <label hlmFieldLabel for="b-type">{{ 'checkout.docType' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                    <hlm-select formControlName="idDocType" [itemToString]="docLabel">
+                      <hlm-select-trigger buttonId="b-type" class="w-full">
+                        <hlm-select-value />
+                      </hlm-select-trigger>
+                      <hlm-select-content *hlmSelectPortal>
+                        @for (type of docTypes(); track type) {
+                          <hlm-select-item [value]="type">{{ 'checkout.doc.' + type | translate: i18n.locale() }}</hlm-select-item>
+                        }
+                      </hlm-select-content>
+                    </hlm-select>
+                  </div>
+                  <div hlmField>
+                    <label hlmFieldLabel for="b-number">{{ 'checkout.docNumber' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                    <input hlmInput id="b-number" required formControlName="idDocNumber" maxlength="12" autocomplete="off" />
+                    @if (submitted() && form.controls.billing.hasError('document')) {
+                      <hlm-field-error [forceShow]="true">{{ 'checkout.errorDocument' | translate: i18n.locale() }}</hlm-field-error>
+                    }
+                  </div>
+                </div>
+              } @else if (billingMode() === 'factura') {
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div hlmField>
+                    <label hlmFieldLabel for="b-number">{{ 'checkout.doc.RUC' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                    <input hlmInput id="b-number" required formControlName="idDocNumber" maxlength="11" inputmode="numeric" autocomplete="off" />
+                    @if (submitted() && form.controls.billing.hasError('document')) {
+                      <hlm-field-error [forceShow]="true">{{ 'checkout.errorDocument' | translate: i18n.locale() }}</hlm-field-error>
+                    }
+                  </div>
+                  <div hlmField>
+                    <label hlmFieldLabel for="b-name">{{ 'checkout.billingName' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                    <input hlmInput id="b-name" required formControlName="name" maxlength="200" autocomplete="organization" />
+                    @if (invalid(form.controls.billing.controls.name)) {
+                      <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
+                    }
+                  </div>
+                  <div hlmField class="sm:col-span-2">
+                    <label hlmFieldLabel for="b-address">{{ 'checkout.fiscalAddress' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
+                    <input hlmInput id="b-address" required formControlName="address" maxlength="200" autocomplete="street-address" />
+                    @if (submitted() && form.controls.billing.hasError('address')) {
+                      <hlm-field-error [forceShow]="true">{{ 'checkout.errorRequired' | translate: i18n.locale() }}</hlm-field-error>
+                    }
+                  </div>
+                </div>
+              }
             </fieldset>
 
             <!-- The booking is created for one kind; once it exists the choice is fixed, as the summary's "change". -->
@@ -575,6 +591,18 @@ export class Checkout {
   });
 
   protected readonly docTypes = signal<readonly IdDocType[]>(billingDocTypes('BOLETA'));
+  private readonly publicData = inject(PublicData);
+  /** What the customer ticked: `none` is a boleta without their data ("CLIENTES VARIOS"). */
+  private readonly billingChoice = signal<BillingMode>('none');
+  /** RCP art. 8: above the cap (in PEN; always in USD) the boleta has to carry the buyer's document. */
+  protected readonly receiptNeedsId = computed(() => {
+    const selection = this.summary();
+    const max = this.publicData.rules()?.anonymousBoletaMaxCents ?? 0;
+    return !selection || !(max > 0 && selection.currency === 'PEN' && selection.quote.totalCents <= max);
+  });
+  protected readonly billingMode = computed<BillingMode>(() =>
+    this.billingChoice() === 'none' && this.receiptNeedsId() ? 'named' : this.billingChoice(),
+  );
   protected readonly payOptionClass =
     'border-input bg-card hover:bg-muted/50 flex w-full cursor-pointer items-center gap-3 rounded-3xl border px-4 py-3.5 [&:has([data-checked=true])]:border-primary';
 
@@ -664,6 +692,19 @@ export class Checkout {
       void this.loadLegal();
     });
 
+    effect(() => {
+      const group = this.form.controls.billing;
+      if (untracked(this.booked)) {
+        return;
+      }
+
+      if (this.billingMode() === 'none') {
+        group.disable();
+      } else {
+        group.enable();
+      }
+    });
+
     // Keep the first passenger and the billing name in step with the customer until edited.
     this.form.controls.customer.valueChanges.subscribe((customer) => {
       const first = this.form.controls.passengers.at(0);
@@ -678,9 +719,18 @@ export class Checkout {
     });
   }
 
-  /** A factura needs an address; a boleta does not. */
-  protected factura(): boolean {
-    return this.form.controls.billing.controls.docType.value === 'FACTURA';
+  /** A boleta takes the name from the contact details; a factura asks for the razón social. */
+  protected setBillingMode(mode: BillingMode): void {
+    this.billingChoice.set(mode);
+    const name = this.form.controls.billing.controls.name;
+    if (mode === 'factura') {
+      name.reset('');
+    } else {
+      const customer = this.form.controls.customer.getRawValue();
+      name.reset(`${customer.firstName} ${customer.lastName}`.trim());
+    }
+
+    this.onDocType(mode === 'factura' ? 'FACTURA' : 'BOLETA');
   }
 
   protected invalid(control: AbstractControl): boolean {
@@ -871,14 +921,19 @@ export class Checkout {
         firstName: person.firstName.trim(),
         lastName: person.lastName.trim(),
       })),
-      billing: {
-        docType: value.billing.docType,
-        name: value.billing.name.trim(),
-        idDocType: value.billing.idDocType,
-        idDocNumber: value.billing.idDocNumber.trim(),
-        address: optional(value.billing.address),
-        email: value.customer.email.trim(),
-      },
+      // Without billing the API issues a boleta without the buyer's data (only up to the cap).
+      ...(this.billingMode() === 'none'
+        ? {}
+        : {
+            billing: {
+              docType: value.billing.docType,
+              name: value.billing.docType === 'BOLETA' ? `${value.customer.firstName} ${value.customer.lastName}`.trim() : value.billing.name.trim(),
+              idDocType: value.billing.idDocType,
+              idDocNumber: value.billing.idDocNumber.trim(),
+              address: optional(value.billing.address),
+              email: value.customer.email.trim(),
+            },
+          }),
       paymentKind: value.paymentKind,
       acceptedLegalDocumentIds: legalIds,
       notes: optional(value.notes),

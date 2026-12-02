@@ -26,7 +26,7 @@ describe('TourBook', () => {
     // Price, deposit, languages and format are the booking system's.
     loadPublicApi(TestBed, {
       tours: [publicTour({ format: 'BOTH', languages: ['es', 'en'] })],
-      rules: { depositPercent: 20, availabilityMonths: 3, adultsMin: 1, childrenMin: 0, peopleMax: 12 },
+      rules: { depositPercent: 20, availabilityMonths: 3, adultsMin: 1, childrenMin: 0, peopleMax: 12, anonymousBoletaMaxCents: 0 },
       prices: { USD: { 'dune-buggy': PRICE * 100 } },
     });
   });

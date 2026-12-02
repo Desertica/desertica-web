@@ -57,7 +57,7 @@ Las editables entran al seed (`seed/catalog.json` del CMS) como filas de `transl
 | `checkout.passengersLead` | editable | Descripción del paso de pasajeros |
 | `checkout.passenger` | codigo | Etiqueta de campo, encabezado de formulario o dato del flujo |
 | `checkout.billing` | codigo | Etiqueta de campo, encabezado de formulario o dato del flujo |
-| `checkout.billingLead` | editable | Descripción del paso de comprobante |
+| `checkout.receiptLead` | editable | Descripción del paso de comprobante |
 | `checkout.boleta` | codigo | Término fiscal fijo (SUNAT) |
 | `checkout.factura` | codigo | Término fiscal fijo (SUNAT) |
 | `checkout.docType` | codigo | Etiqueta de campo, encabezado de formulario o dato del flujo |

@@ -250,7 +250,7 @@ const classify = (key) => {
 const CODE_ONLY = /^(checkout|payment|myBooking|booking|waiver|complaints)\./;
 const EDITABLE_FROM_CODE_ONLY = new Set([
   'booking.title', 'booking.lead', 'booking.noAvailability', 'booking.holdNote', 'booking.taxIncluded',
-  'checkout.title', 'checkout.empty', 'checkout.passengersLead', 'checkout.billingLead',
+  'checkout.title', 'checkout.empty', 'checkout.passengersLead', 'checkout.receiptLead',
   'payment.successTitle', 'payment.successBody', 'payment.pendingTitle', 'payment.pendingBody',
   'myBooking.lead',
   'complaints.lead', 'complaints.legalNote', 'complaints.doneTitle',

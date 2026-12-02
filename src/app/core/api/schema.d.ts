@@ -1862,6 +1862,8 @@ export interface components {
             minHeightCm: number | null;
         };
         PublicBookingRules: {
+            /** @description Total máximo (céntimos de PEN) de una reserva sin datos de comprobante. 0 = siempre se piden. */
+            anonymousBoletaMaxCents: number;
             /** @description Porcentaje del total que se cobra como depósito. */
             depositPercent: number;
             /** @description Meses que muestra el calendario (incluye el actual). */
@@ -2106,7 +2108,11 @@ export interface components {
             children?: number;
             customer: components["schemas"]["CustomerInput"];
             passengers?: components["schemas"]["PassengerInput"][];
-            billing: components["schemas"]["Billing"];
+            /**
+             * @description Sin `billing` se emite una boleta sin datos del cliente («CLIENTES VARIOS»). Solo vale en PEN y con un
+             *     total de `anonymousBoletaMaxCents` (`getPublicBookingRules`) o menos; si no, 422.
+             */
+            billing?: components["schemas"]["Billing"];
             /** @enum {string} */
             paymentKind: "FULL" | "DEPOSIT";
             /** @description Versiones de términos, privacidad y política de cancelación aceptadas. */
@@ -2174,7 +2180,18 @@ export interface components {
             refundedCents?: number;
             /** @description Reembolsos calculados (cancelación, cambio de precio) que aún no se ejecutaron. */
             refundDueCents?: number;
-            billing?: components["schemas"]["Billing"];
+            /** @description Lo que se recibió como `Billing`; solo `docType` si la boleta va sin datos del cliente o se borraron. */
+            billing?: {
+                /** @enum {string} */
+                docType: "BOLETA" | "FACTURA";
+                name?: string;
+                idDocType?: components["schemas"]["IdDocType"];
+                idDocNumber?: string;
+                address?: string;
+                /** Format: email */
+                email?: string;
+                erased?: boolean;
+            };
             notes?: string | null;
             locale?: string;
             priceSnapshot?: {
@@ -3110,8 +3127,10 @@ export interface operations {
                     "application/json": components["schemas"]["CulqiChargeResult"];
                 };
             };
+            403: components["responses"]["Error"];
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
             502: components["responses"]["Error"];
         };
     };
@@ -3180,9 +3199,11 @@ export interface operations {
                     "application/json": components["schemas"]["CulqiChargeResult"];
                 };
             };
+            403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             410: components["responses"]["Error"];
+            429: components["responses"]["Error"];
             502: components["responses"]["Error"];
         };
     };

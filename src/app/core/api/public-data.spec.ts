@@ -14,7 +14,7 @@ const tour = publicTour({
   latitude: -14.1,
   longitude: -75.7,
 });
-const rules = { depositPercent: 30, availabilityMonths: 6, adultsMin: 2, childrenMin: 0, peopleMax: 8 };
+const rules = { depositPercent: 30, availabilityMonths: 6, adultsMin: 2, childrenMin: 0, peopleMax: 8, anonymousBoletaMaxCents: 0 };
 const company = { legalName: 'DESERTICA S.A.C.', ruc: '20616737504', fiscalAddress: 'Ica' };
 
 describe('PublicData', () => {
