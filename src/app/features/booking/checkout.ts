@@ -260,7 +260,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                     <hlm-field-error [forceShow]="true">{{ (form.controls.customer.controls.phone.hasError('required') ? 'checkout.errorRequired' : 'complaints.phoneError') | translate: i18n.locale() }}</hlm-field-error>
                   }
                 </div>
-                <div hlmField class="sm:col-span-2">
+                <div hlmField>
                   <label hlmFieldLabel for="c-country">{{ 'checkout.country' | translate: i18n.locale() }} <span class="text-tierra" aria-hidden="true">*</span></label>
                   <hlm-combobox [value]="customerCountry()" [itemToString]="countryLabel" [isItemEqualToValue]="sameCountry" (valueChange)="onCountry($event)">
                     <hlm-combobox-input inputId="c-country" [triggerAriaLabel]="'checkout.country' | translate: i18n.locale()" />
@@ -324,7 +324,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
             <!-- RCP art. 8: up to the cap a boleta may go without the buyer's data; above it, it carries their document. -->
             <fieldset hlmFieldSet [formGroup]="form.controls.billing" id="checkout-billing">
               <legend hlmFieldLegend>{{ 'checkout.billing' | translate: i18n.locale() }}</legend>
-              <p class="text-muted-foreground text-sm" id="checkout-billing-lead">{{ (receiptNeedsId() ? 'checkout.receiptNeedsId' : 'checkout.receiptLead') | translate: i18n.locale() }}</p>
+              <p class="text-muted-foreground text-sm" id="checkout-billing-lead">{{ (billingMode() === 'factura' ? 'checkout.receiptFacturaLead' : receiptNeedsId() ? 'checkout.receiptNeedsId' : 'checkout.receiptLead') | translate: i18n.locale() }}</p>
               <div class="flex flex-col gap-3">
                 <label hlmLabel class="flex items-center gap-3" for="b-named">
                   <hlm-checkbox inputId="b-named" [checked]="billingMode() === 'named'" [disabled]="!!booked() || (receiptNeedsId() && billingMode() === 'named')" (checkedChange)="setBillingMode($event ? 'named' : 'none')" />

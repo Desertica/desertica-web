@@ -317,6 +317,7 @@ describe('Checkout', () => {
     fill(form, { docType: 'FACTURA', idDocType: 'RUC', idDocNumber: '20123456789' });
     form.controls.billing.controls.address.setValue('');
     await submit(fixture, fixture);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#checkout-billing-lead')?.textContent).toContain('factura');
     expect(mock.calls.some((item) => item.path === '/public/bookings')).toBe(false);
     expect(fixture.nativeElement.querySelector('label[for="b-address"] .text-tierra')).not.toBeNull();
 
