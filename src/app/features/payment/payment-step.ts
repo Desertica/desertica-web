@@ -35,7 +35,11 @@ import { CatalogService } from '../../core/catalog/catalog';
 import { PUBLIC_CONFIG } from '../../core/config/public-config';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
-import { CulqiLoader, type CulqiGlobals } from '../../core/payments/culqi-loader';
+import {
+  CulqiLoader,
+  type CulqiCheckout,
+  type CulqiGlobals,
+} from '../../core/payments/culqi-loader';
 
 type Provider = PaymentOption['provider'];
 
@@ -57,6 +61,56 @@ type ThreeDsOutcome = { parameters: Record<string, unknown> } | 'cancelled' | 'f
 type Phase = 'choose' | 'ready' | 'processing' | 'confirming' | 'success' | 'pending';
 
 const SITE_TITLE = 'Desértica';
+
+const OLIVE = '#5a6b3e';
+const SAND = '#faf8f4';
+const TIERRA = '#a64e34';
+const INK = '#2a261f';
+const MUTED = '#6b645b';
+const BORDER = '#d6cfc2';
+const SQUARE = { borderRadius: '0px' };
+
+/**
+ * Culqi's window in the site's three colours (the tokens in styles.css, in hex): olive for the
+ * banner, the amount and the pay button, sand for the background, tierra for the accents (focus,
+ * links, icons), as in the site's header. Square corners like the rest of the site. With `rules`
+ * set Culqi drops `defaultStyle` for the banner, so the banner and amount carry rules of their own.
+ */
+const CULQI_APPEARANCE = {
+  theme: 'default',
+  menuType: 'select',
+  defaultStyle: {
+    bannerColor: OLIVE,
+    buttonBackground: OLIVE,
+    menuColor: TIERRA,
+    linksColor: TIERRA,
+    buttonTextColor: SAND,
+    priceColor: OLIVE,
+  },
+  variables: {
+    fontFamily: "'Radio Canada', system-ui, sans-serif",
+    borderRadius: '0px',
+    colorBackground: SAND,
+    colorPrimary: OLIVE,
+    colorPrimaryText: SAND,
+    colorText: INK,
+    colorTextSecondary: MUTED,
+    colorIconTab: TIERRA,
+  },
+  rules: {
+    '.Culqi-Main-Container': { ...SQUARE, background: SAND },
+    '.Culqi-ToolBanner': { background: OLIVE, color: SAND },
+    '.Culqi-Toolbar-Price': { background: '#ffffff', color: OLIVE },
+    '.Culqi-Label': { color: INK },
+    '.Culqi-Input': { ...SQUARE, background: '#ffffff', border: `1px solid ${BORDER}` },
+    '.Culqi-Input:focus': { border: `1px solid ${TIERRA}` },
+    '.Culqi-Button': { ...SQUARE, background: OLIVE, color: SAND },
+    '.Culqi-Button:disabled': { background: '#e9e4da', color: MUTED },
+    '.Culqi-Text-Link': { color: TIERRA },
+    '.Culqi-message-warning': { ...SQUARE, background: '#f3ede3', color: INK },
+    '.Culqi-message-warning .Culqi-Icon': { color: TIERRA },
+  },
+};
 
 /**
  * Payment step shared by the checkout and the e-mailed payment link. The visitor picks a gateway
@@ -257,7 +311,8 @@ export class PaymentStep {
 
   private culqi: CulqiGlobals | null = null;
   private deviceId: string | undefined;
-  private stopCulqi: (() => void) | null = null;
+  /** The open Checkout window; each one is built for one amount. */
+  private checkout: CulqiCheckout | null = null;
   /** Ends a 3DS challenge that is waiting for the bank (window closed or page left). */
   private endThreeDS: (() => void) | null = null;
   private destroyed = false;
@@ -290,7 +345,7 @@ export class PaymentStep {
 
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
-      this.stopCulqi?.();
+      this.dropCheckout();
       this.endThreeDS?.();
       this.culqi?.threeDS.reset();
     });
@@ -361,7 +416,6 @@ export class PaymentStep {
 
     try {
       const culqi = await this.culqiLoader.load();
-      culqi.checkout.publicKey = this.config.culqiPublicKey;
       culqi.threeDS.publicKey = this.config.culqiPublicKey;
       culqi.threeDS.options = {
         showModal: true,
@@ -380,47 +434,57 @@ export class PaymentStep {
 
   private openCulqi(kind: PaymentKind): void {
     const culqi = this.culqi;
-    if (!culqi) {
+    const publicKey = this.config.culqiPublicKey;
+    if (!culqi || !publicKey) {
       return;
     }
-
-    culqi.checkout.settings({
-      title: SITE_TITLE,
-      currency: this.currency(),
-      amount: this.amountOf(kind),
-    });
-    culqi.checkout.options({
-      lang: this.i18n.locale() === 'es' ? 'es' : 'en',
-      installments: false,
-      // The API charges a token, so only the card flow is offered.
-      paymentMethods: {
-        tarjeta: true,
-        bancaMovil: false,
-        agente: false,
-        billetera: false,
-        cuotealo: false,
-        yape: false,
+    this.dropCheckout();
+    const origin = this.document.defaultView?.location.origin ?? '';
+    const checkout = new culqi.Checkout(publicKey, {
+      settings: { title: SITE_TITLE, currency: this.currency(), amount: this.amountOf(kind) },
+      options: {
+        lang: this.i18n.locale() === 'es' ? 'es' : 'en',
+        installments: false,
+        modal: true,
+        // The API charges a token, so only the card flow is offered.
+        paymentMethods: {
+          tarjeta: true,
+          yape: false,
+          billetera: false,
+          bancaMovil: false,
+          agente: false,
+          cuotealo: false,
+        },
+        paymentMethodsSort: ['tarjeta'],
       },
+      // Culqi does not draw SVG: the PNG of the olive mark.
+      appearance: { ...CULQI_APPEARANCE, logo: `${origin}/brand/mark-on-olive.png` },
     });
-    this.stopCulqi?.();
-    this.stopCulqi = this.culqiLoader.onResult(() => void this.onCulqiResult(kind));
+    checkout.culqi = () => void this.onCulqiResult(kind, checkout);
+    this.checkout = checkout;
     this.phase.set('ready');
-    culqi.checkout.open();
+    checkout.open();
   }
 
-  private async onCulqiResult(kind: PaymentKind): Promise<void> {
-    const culqi = this.culqi;
-    const token = culqi?.checkout.token;
-    if (!culqi || this.busy()) {
+  /** Forgets the open window, so a late callback from it does nothing. */
+  private dropCheckout(): void {
+    if (this.checkout) {
+      this.checkout.culqi = undefined;
+      this.checkout = null;
+    }
+  }
+
+  private async onCulqiResult(kind: PaymentKind, checkout: CulqiCheckout): Promise<void> {
+    const token = checkout.token;
+    if (!this.culqi || checkout !== this.checkout || this.busy()) {
       return;
     }
-
     if (!token) {
-      // Culqi shows its own message in the modal; here the attempt just goes back to idle.
+      // Culqi shows its own message in the window; here the attempt just goes back to idle.
       return this.fail('payment.errorDeclined');
     }
-
-    culqi.checkout.close();
+    checkout.close();
+    this.dropCheckout();
     this.phase.set('processing');
     const first = await this.api.culqiCharge(
       this.target(),

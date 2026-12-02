@@ -7,7 +7,12 @@ import {
   PUBLIC_CONFIG,
   type PublicConfig,
 } from '../../core/config/public-config';
-import { CulqiLoader, type CulqiGlobals } from '../../core/payments/culqi-loader';
+import {
+  CulqiLoader,
+  type CulqiCheckout,
+  type CulqiCheckoutConfig,
+  type CulqiGlobals,
+} from '../../core/payments/culqi-loader';
 import { publicBooking } from '../../testing/booking-fixtures';
 import { stubMatchMedia } from '../../testing/match-media';
 import { mockApi } from '../../testing/mock-api';
@@ -19,16 +24,16 @@ const AMOUNTS: Partial<Record<PaymentKind, number>> = { FULL: 15800, DEPOSIT: 31
 const CULQI_ONLY: PaymentOption[] = [{ provider: 'CULQI', kinds: ['FULL', 'DEPOSIT'] }];
 const PAID = publicBooking({ status: 'CONFIRMED', paidCents: 3160, pendingCents: 12640 });
 
-/** Culqi.js and Culqi 3DS stand-ins. */
+/** Culqi Checkout Custom and Culqi 3DS stand-ins. */
 function fakeCulqi() {
-  let onResult: (() => void) | null = null;
-  const checkout: CulqiGlobals['checkout'] = {
-    publicKey: '',
-    settings: vi.fn(),
-    options: vi.fn(),
-    open: vi.fn(),
-    close: vi.fn(),
-  };
+  const checkout: CulqiCheckout = { open: vi.fn(), close: vi.fn() };
+  /** What `new CulqiCheckout(key, config)` was called with, one entry per window. */
+  const built: { publicKey: string; config: CulqiCheckoutConfig }[] = [];
+  const Checkout = vi.fn(function (publicKey: string, config: CulqiCheckoutConfig) {
+    built.push({ publicKey, config });
+    checkout.token = undefined;
+    return checkout;
+  }) as unknown as CulqiGlobals['Checkout'];
   const threeDS: CulqiGlobals['threeDS'] = {
     publicKey: '',
     options: {},
@@ -39,16 +44,13 @@ function fakeCulqi() {
   };
   return {
     checkout,
+    built,
     threeDS,
-    load: vi.fn(async () => ({ checkout, threeDS })),
-    onResult: vi.fn((handler: () => void) => {
-      onResult = handler;
-      return () => undefined;
-    }),
-    /** What Culqi.js does when its modal yields a token. */
+    load: vi.fn(async () => ({ Checkout, threeDS })),
+    /** What Culqi does when its window yields a token. */
     emitToken: () => {
       checkout.token = { id: 'tkn_test_1', email: 'ana@example.com' };
-      onResult?.();
+      checkout.culqi?.();
     },
   };
 }
@@ -67,7 +69,7 @@ describe('PaymentStep', () => {
         provideSpartanHlm(),
         { provide: AnalyticsService, useValue: { track } },
         { provide: PUBLIC_CONFIG, useValue: { ...DEFAULT_PUBLIC_CONFIG, ...config } },
-        { provide: CulqiLoader, useValue: { load: culqi.load, onResult: culqi.onResult } },
+        { provide: CulqiLoader, useValue: { load: culqi.load } },
         { provide: PAYMENT_POLLING, useValue: { intervalMs: 1, timeoutMs: 40 } },
       ],
     }).compileComponents();
@@ -139,7 +141,7 @@ describe('PaymentStep', () => {
       const { root } = await mount({ preset: 'DEPOSIT', autoStart: true });
 
       expect(culqi.checkout.open).toHaveBeenCalledTimes(1);
-      expect(culqi.checkout.settings).toHaveBeenCalledWith(expect.objectContaining({ amount: 3160 }));
+      expect(culqi.built.at(-1)?.config.settings).toMatchObject({ amount: 3160 });
       expect(root.querySelector('#payment-continue')).toBeNull();
       expect(root.querySelector('[name="payment-kind"]')).toBeNull();
     });
@@ -176,20 +178,23 @@ describe('PaymentStep', () => {
       });
       const { root, click, outcomes } = await mount();
       await click('#kind-DEPOSIT');
-      expect(culqi.checkout.publicKey).toBe('pk_test_abc');
       expect(culqi.threeDS.publicKey).toBe('pk_test_abc');
 
       await click('#payment-continue');
-      expect(culqi.checkout.settings).toHaveBeenCalledWith({
+      const window = culqi.built.at(-1)!;
+      expect(window.publicKey).toBe('pk_test_abc');
+      expect(window.config.settings).toEqual({
         title: 'Desértica',
         currency: 'USD',
         amount: 3160,
       });
-      expect(culqi.checkout.options).toHaveBeenCalledWith(
-        expect.objectContaining({
-          paymentMethods: expect.objectContaining({ tarjeta: true, yape: false }),
-        }),
-      );
+      expect(window.config.options).toMatchObject({
+        modal: true,
+        paymentMethods: { tarjeta: true, yape: false },
+      });
+      expect(window.config.appearance).toMatchObject({
+        defaultStyle: { buttonBackground: '#5a6b3e' },
+      });
       expect(culqi.checkout.open).toHaveBeenCalled();
       expect(track).toHaveBeenCalledWith(
         'add_payment_info',

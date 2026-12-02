@@ -2,19 +2,30 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { loadScript } from './third-party-script';
 
-export const CULQI_CHECKOUT_SRC = 'https://checkout.culqi.com/js/v4';
+export const CULQI_CHECKOUT_SRC = 'https://js.culqi.com/checkout-js';
 export const CULQI_3DS_SRC = 'https://3ds.culqi.com';
 
-/** The slice of `Culqi` (Checkout v4) that this site uses, as shown in Culqi's official demos. */
+/** One Checkout Custom window: built for one amount, opened once (docs.culqi.com, checkout-custom). */
 export type CulqiCheckout = {
-  publicKey: string;
-  settings(settings: { title: string; currency: string; amount: number }): void;
-  options(options: Record<string, unknown>): void;
   open(): void;
   close(): void;
+  /** Culqi calls this when the window yields a token or an error. */
+  culqi?: () => void;
   token?: { id: string; email: string };
   error?: { user_message?: string; merchant_message?: string };
 };
+
+export type CulqiCheckoutConfig = {
+  settings: { title: string; currency: string; amount: number };
+  client?: { email?: string };
+  options: Record<string, unknown>;
+  appearance?: Record<string, unknown>;
+};
+
+export type CulqiCheckoutConstructor = new (
+  publicKey: string,
+  config: CulqiCheckoutConfig,
+) => CulqiCheckout;
 
 /** The slice of `Culqi3DS` that this site uses. */
 export type Culqi3DS = {
@@ -30,18 +41,17 @@ export type Culqi3DS = {
   reset(): void;
 };
 
-export type CulqiGlobals = { checkout: CulqiCheckout; threeDS: Culqi3DS };
+export type CulqiGlobals = { Checkout: CulqiCheckoutConstructor; threeDS: Culqi3DS };
 
 type CulqiWindow = Window & {
-  Culqi?: CulqiCheckout;
+  CulqiCheckout?: CulqiCheckoutConstructor;
   Culqi3DS?: Culqi3DS;
-  culqi?: () => void;
 };
 
 /**
- * Loads Culqi.js (Checkout v4) and Culqi 3DS when the visitor picks Culqi at the payment step.
- * Card data is typed into Culqi's own modal and goes straight to Culqi: this site only ever sees
- * the resulting token.
+ * Loads Culqi Checkout Custom and Culqi 3DS when the visitor reaches the payment step. Card data
+ * is typed into Culqi's own window and goes straight to Culqi: this site only ever sees the
+ * resulting token.
  */
 @Injectable({ providedIn: 'root' })
 export class CulqiLoader {
@@ -53,24 +63,10 @@ export class CulqiLoader {
       loadScript(this.document, CULQI_3DS_SRC),
     ]);
     const view = this.document.defaultView as CulqiWindow | null;
-    if (!view?.Culqi || !view.Culqi3DS) {
+    if (!view?.CulqiCheckout || !view.Culqi3DS) {
       throw new Error('culqi_unavailable');
     }
 
-    return { checkout: view.Culqi, threeDS: view.Culqi3DS };
-  }
-
-  /** Culqi.js calls this global when the modal produces a token or an error. */
-  onResult(handler: () => void): () => void {
-    const view = this.document.defaultView as CulqiWindow | null;
-    if (view) {
-      view.culqi = handler;
-    }
-
-    return () => {
-      if (view?.culqi === handler) {
-        delete view.culqi;
-      }
-    };
+    return { Checkout: view.CulqiCheckout, threeDS: view.Culqi3DS };
   }
 }

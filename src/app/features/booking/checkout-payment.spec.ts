@@ -4,7 +4,7 @@ import { provideSpartanHlm } from '@spartan-ng/helm/utils';
 import { AnalyticsService } from '../../core/analytics/analytics';
 import { BookingFlow } from '../../core/booking/booking-flow';
 import { DEFAULT_PUBLIC_CONFIG, PUBLIC_CONFIG } from '../../core/config/public-config';
-import { CulqiLoader, type CulqiGlobals } from '../../core/payments/culqi-loader';
+import { CulqiLoader, type CulqiCheckout, type CulqiGlobals } from '../../core/payments/culqi-loader';
 import { publicBooking } from '../../testing/booking-fixtures';
 import { stubMatchMedia } from '../../testing/match-media';
 import { mockApi } from '../../testing/mock-api';
@@ -15,14 +15,10 @@ import { CheckoutPayment } from './checkout-payment';
 describe('CheckoutPayment', () => {
   let mock: ReturnType<typeof mockApi> | undefined;
   const track = vi.fn();
-  let onResult: (() => void) | null = null;
-  const checkout: CulqiGlobals['checkout'] = {
-    publicKey: '',
-    settings: vi.fn(),
-    options: vi.fn(),
-    open: vi.fn(),
-    close: vi.fn(),
-  };
+  const checkout: CulqiCheckout = { open: vi.fn(), close: vi.fn() };
+  const Checkout = vi.fn(function () {
+    return checkout;
+  }) as unknown as CulqiGlobals['Checkout'];
   const threeDS: CulqiGlobals['threeDS'] = {
     publicKey: '',
     options: {},
@@ -31,17 +27,11 @@ describe('CheckoutPayment', () => {
     initAuthentication: vi.fn(),
     reset: vi.fn(),
   };
-  const culqi = {
-    load: async () => ({ checkout, threeDS }),
-    onResult: (handler: () => void) => {
-      onResult = handler;
-      return () => undefined;
-    },
-  };
-  /** What Culqi.js does when its modal yields a token. */
+  const culqi = { load: async () => ({ Checkout, threeDS }) };
+  /** What Culqi does when its window yields a token. */
   const emitToken = () => {
     checkout.token = { id: 'tkn_test_1', email: 'ana@example.com' };
-    onResult?.();
+    checkout.culqi?.();
   };
   const charged = (status: string) => () => ({
     status: 201,
