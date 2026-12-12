@@ -10,6 +10,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChild,
@@ -98,12 +99,14 @@ const DEPARTURE_CARDS = 4;
   ],
   host: { class: 'block w-full' },
   template: `
-    <section hlmCard class="@container">
+    <section hlmCard class="@container" [class.border-0]="!!editing()" [class.shadow-none]="!!editing()">
+      @if (!editing()) {
       <div hlmCardHeader>
         <p id="booking-from" class="font-heading text-2xl tracking-wide uppercase">
           {{ 'gallery.from' | translate: i18n.locale() }} {{ fromLabel() }}
         </p>
       </div>
+      }
       <div hlmCardContent class="flex flex-col gap-6">
         @if (showTrip()) {
           <!-- Already in the cart: the panel shows what is there instead of asking everything again. -->
@@ -145,7 +148,7 @@ const DEPARTURE_CARDS = 4;
             </button>
           </div>
         } @else {
-          @if (inTrip().length) {
+          @if (inTrip().length && !editing()) {
             <button
               hlmBtn
               type="button"
@@ -442,6 +445,23 @@ const DEPARTURE_CARDS = 4;
             </p>
           }
 
+          @if (editing()) {
+            <div class="flex flex-col gap-3">
+              @if (holdOnSave()) {
+                <app-turnstile (tokenChange)="captcha.set($event)" />
+              }
+              <button
+                hlmBtn
+                type="button"
+                class="w-full"
+                id="booking-save"
+                [disabled]="!quote() || holding() || (holdOnSave() && captchaRequired() && !captcha())"
+                (click)="save()"
+              >
+                {{ (holding() ? 'booking.holding' : 'booking.saveChange') | translate: i18n.locale() }}
+              </button>
+            </div>
+          } @else {
           <div class="flex flex-col gap-3">
             <app-turnstile (tokenChange)="captcha.set($event)" />
             <button
@@ -466,11 +486,13 @@ const DEPARTURE_CARDS = 4;
               {{ (inCartDeparture() ? 'cart.update' : 'cart.add') | translate: i18n.locale() }}
             </button>
           </div>
+          }
         }
       </div>
     </section>
 
     <!-- Phones and tablets: moved to <body> once in the browser (the smooth scroller's transform breaks "fixed"); shown while the panel is off screen. -->
+    @if (!editing()) {
     <div #bar class="lg:hidden">
       @if (barReady() && !panelInView() && hasAvailability()) {
         <div
@@ -587,6 +609,7 @@ const DEPARTURE_CARDS = 4;
         </div>
       }
     </div>
+    }
   `,
 })
 export class BookingPanel {
@@ -599,6 +622,12 @@ export class BookingPanel {
   private quoteRun = 0;
 
   readonly tour = input.required<CatalogTour>();
+  /** Changing an item already chosen (cart or checkout): the form starts from it and its one button saves the change. */
+  readonly editing = input<BookingSelection | null>(null);
+  /** In the checkout the change holds the new seats (the old hold is released only once the new one is in). */
+  readonly holdOnSave = input(false);
+  /** `previous`: the departure the item had, so the cart can replace it in place. */
+  readonly saved = output<{ previous: string; next: BookingSelection }>();
 
   protected readonly i18n = inject(I18nService);
   /** Limits from the booking system (`/public/booking-rules`), starting party from the CMS. */
@@ -615,7 +644,9 @@ export class BookingPanel {
   );
   /** "Add another date" opens the form again under the items already in the trip. */
   protected readonly addingAnother = signal(false);
-  protected readonly showTrip = computed(() => this.inTrip().length > 0 && !this.addingAnother());
+  protected readonly showTrip = computed(
+    () => !this.editing() && this.inTrip().length > 0 && !this.addingAnother(),
+  );
   /** The picked departure is already in the cart: adding it replaces it (`CartService.add`), so the button says "update". */
   protected readonly inCartDeparture = computed(() =>
     this.inTrip().some((item) => item.departureId === this.departureId()),
@@ -695,7 +726,7 @@ export class BookingPanel {
   /** The mobile bar waits for the browser (it lives in <body>) and hides while the panel itself is on screen. */
   protected readonly barReady = signal(false);
   protected readonly panelInView = signal(false);
-  private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
+  private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly smooth = inject(SmoothScroll);
 
@@ -709,9 +740,32 @@ export class BookingPanel {
       const locale = this.i18n.locale();
       const options = this.languages();
       const offer = this.apiTour()?.format;
+      const editing = this.editing();
       untracked(() => {
+        if (editing) {
+          this.language.set(editing.language);
+          this.format.set(editing.format);
+          return;
+        }
+
         this.language.set(options.includes(locale) ? locale : (options[0] ?? locale));
         this.format.set(offer === 'PRIVATE' ? 'PRIVATE' : 'SHARED');
+      });
+    });
+
+    effect(() => {
+      // The item being changed: its party, day and departure are picked from the start.
+      const editing = this.editing();
+      if (!editing) {
+        return;
+      }
+
+      untracked(() => {
+        const [year, month, day] = limaDay(editing.startsAt).split('-').map(Number);
+        this.adults.set(editing.adults);
+        this.children.set(editing.children);
+        this.date.set(new Date(year!, month! - 1, day!));
+        this.departureId.set(editing.departureId);
       });
     });
 
@@ -749,7 +803,7 @@ export class BookingPanel {
         void this.smooth.whenReady().then(() => {
           const host = this.host.nativeElement;
           const column = host.parentElement;
-          if (cancelled || !column) {
+          if (cancelled || !column || this.editing()) {
             return;
           }
 
@@ -802,7 +856,11 @@ export class BookingPanel {
     const floating = inject(FloatingUi);
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
-      const bar = this.bar().nativeElement;
+      const bar = this.bar()?.nativeElement;
+      if (!bar) {
+        return;
+      }
+
       document.body.appendChild(bar);
       floating.bottomBar.set(true);
       this.barReady.set(true);
@@ -1065,7 +1123,39 @@ export class BookingPanel {
       return;
     }
 
+    // Also in the cart: leaving the checkout does not lose the tour.
+    this.cart.add(selection);
     await this.router.navigateByUrl('/checkout');
+  }
+
+  /** Saves the change of an item already chosen; in the checkout it first holds the new seats. */
+  protected async save(): Promise<void> {
+    const selection = this.selection();
+    const editing = this.editing();
+    if (!selection || !editing || this.holding()) {
+      return;
+    }
+
+    if (this.holdOnSave()) {
+      this.holding.set(true);
+      this.reserveError.set(null);
+      const result = await this.flow.reserve(selection, this.captcha());
+      this.holding.set(false);
+      this.turnstile()?.reset();
+      if (!result.ok) {
+        this.reserveError.set(holdErrorKey(result.status));
+        if (result.status === 409) {
+          this.reload();
+        }
+
+        return;
+      }
+    }
+
+    this.saved.emit({
+      previous: editing.departureId,
+      next: { ...selection, paymentKind: editing.paymentKind },
+    });
   }
 
   private async loadAvailability(

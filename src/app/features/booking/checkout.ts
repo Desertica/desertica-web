@@ -183,7 +183,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
               }
             </span>
           </summary>
-          <app-checkout-summary class="pt-4" [selection]="selection" [kind]="kind()" [canChange]="!booked()" (changeSelection)="startOver()" />
+          <app-checkout-summary class="pt-4" [selection]="selection" [kind]="kind()" [canChange]="!booked()" (changeSelection)="onChanged($event)" />
         </details>
 
         <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-10">
@@ -533,7 +533,7 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
                 <span class="ms-auto font-medium">{{ countdown() }}</span>
               </p>
             }
-            <app-checkout-summary [selection]="selection" [kind]="kind()" [primary]="true" [canChange]="!booked()" (changeSelection)="startOver()" />
+            <app-checkout-summary [selection]="selection" [kind]="kind()" [primary]="true" [canChange]="!booked()" (changeSelection)="onChanged($event)" />
           </aside>
         </div>
       }
@@ -717,10 +717,7 @@ export class Checkout {
       }
 
       this.form.controls.paymentKind.setValue(selection.paymentKind ?? 'FULL');
-      const party = selection.adults + selection.children;
-      while (this.form.controls.passengers.length < party) {
-        this.form.controls.passengers.push(personGroup(this.defaultDocType()));
-      }
+      this.matchParty(selection);
 
       void this.loadLegal();
     });
@@ -848,6 +845,25 @@ export class Checkout {
   protected onPaymentKind(value: unknown): void {
     if (!this.booked() && (value === 'FULL' || value === 'DEPOSIT')) {
       this.form.controls.paymentKind.setValue(value);
+    }
+  }
+
+  /** The date or party was changed in the summary's dialog: the cart follows, and so do the passenger entries. */
+  protected onChanged(change: { previous: string; next: BookingSelection }): void {
+    this.cart.replace(change.previous, change.next);
+    this.matchParty(change.next);
+  }
+
+  /** One passenger entry per traveller; the ones already filled in are kept. */
+  private matchParty(selection: BookingSelection): void {
+    const passengers = this.form.controls.passengers;
+    const party = selection.adults + selection.children;
+    while (passengers.length < party) {
+      passengers.push(personGroup(this.defaultDocType()));
+    }
+
+    while (passengers.length > party) {
+      passengers.removeAt(passengers.length - 1);
     }
   }
 

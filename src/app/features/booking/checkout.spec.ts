@@ -135,12 +135,25 @@ describe('Checkout', () => {
     expect((root.querySelector('#c-first') as HTMLInputElement).value).toBe('Ana');
   });
 
-  it('changes the date or party from the summary: gives the seats back and returns to the tour', async () => {
+  it('changes the date or party from the summary in a dialog, keeping the seats until the change is saved', async () => {
     const { fixture, flow } = await mount();
     (fixture.nativeElement.querySelector('#checkout-change') as HTMLButtonElement).click();
     await settle(fixture);
-    expect(flow.hold()).toBeNull();
-    expect(TestBed.inject(Router).url).toBe('/tours/dune-buggy');
+    expect(document.querySelector('[role=dialog] #booking-save')).not.toBeNull();
+    expect(flow.hold()?.token).toBe('hold-1');
+    expect(TestBed.inject(Router).url).not.toBe('/tours/dune-buggy');
+  });
+
+  it('after a change of party, keeps one passenger entry per traveller and the cart in step', async () => {
+    const { fixture, form } = await mount();
+    const change = (fixture.componentInstance as unknown as { onChanged(c: { previous: string; next: BookingSelection }): void }).onChanged.bind(fixture.componentInstance);
+    form.controls.passengers.at(0).patchValue({ firstName: 'Ana' });
+
+    change({ previous: DEPARTURE_ID, next: { ...selection(), adults: 4, children: 1 } });
+    expect(form.controls.passengers.length).toBe(5);
+    change({ previous: DEPARTURE_ID, next: { ...selection(), adults: 1, children: 0 } });
+    expect(form.controls.passengers.length).toBe(1);
+    expect(form.controls.passengers.at(0).value.firstName).toBe('Ana');
   });
 
   it('asks for a selection first when there is no seat hold', async () => {

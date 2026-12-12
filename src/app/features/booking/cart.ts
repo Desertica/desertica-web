@@ -16,6 +16,7 @@ import { TourCard } from '../../core/layout/tour-card';
 import { Turnstile } from '../../core/forms/turnstile';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
+import { ChangeSelection } from './change-selection';
 import { usePageMeta } from '../../core/seo/page-meta';
 
 /**
@@ -25,7 +26,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
 @Component({
   selector: 'app-cart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, NgOptimizedImage, RouterLink, TranslatePipe, HlmButton, HlmCardImports, TourCard, Turnstile],
+  imports: [NgIcon, NgOptimizedImage, RouterLink, TranslatePipe, HlmButton, HlmCardImports, TourCard, Turnstile, ChangeSelection],
   providers: [provideIcons({ lucideCheck, lucideMap, lucideTrash2 })],
   template: `
     <section class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:px-6">
@@ -67,14 +68,14 @@ import { usePageMeta } from '../../core/seo/page-meta';
           </div>
         }
       } @else {
-        <div class="grid gap-6 lg:grid-cols-3 lg:items-start">
-        <div class="flex flex-col gap-4 lg:col-span-2">
         @if (error(); as key) {
           <p role="alert" class="text-destructive text-sm">{{ key | translate: i18n.locale() }}</p>
         }
-        <ul class="flex flex-col gap-4">
+        <!-- Desktop: the summary shares the first row with the first tour, so the two cards are always the same height; more tours go below. -->
+        <div class="grid gap-4 lg:grid-cols-3 lg:gap-x-6">
+        <ul class="flex flex-col gap-4 lg:contents">
           @for (item of cart.items(); track item.departureId) {
-            <li hlmCard>
+            <li hlmCard class="lg:col-span-2 lg:col-start-1">
               <div hlmCardContent class="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-3 sm:grid-cols-[auto_1fr_auto]">
                 @if (image(item); as src) {
                   <img [ngSrc]="src" alt="" width="96" height="96" class="size-20 shrink-0 rounded-2xl object-cover sm:row-span-2 sm:size-24" />
@@ -99,7 +100,7 @@ import { usePageMeta } from '../../core/seo/page-meta';
                 <div class="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:flex-col sm:items-end">
                   <p class="font-medium tabular-nums">{{ money(item.quote.totalCents, item.currency) }}</p>
                   <div class="flex flex-wrap gap-2">
-                    <a hlmBtn size="sm" variant="ghost" [routerLink]="['/tours', item.tourSlug]">{{ 'cart.changeDate' | translate: i18n.locale() }}</a>
+                    <app-change-selection [item]="item" (changed)="cart.replace($event.previous, $event.next)" />
                     <button hlmBtn type="button" size="icon-sm" variant="ghost" class="text-muted-foreground hover:text-destructive" (click)="cart.remove(item.departureId)" [attr.aria-label]="('cart.remove' | translate: i18n.locale()) + ': ' + (title(item) | translate: i18n.locale())">
                       <ng-icon name="lucideTrash2" aria-hidden="true" />
                     </button>
@@ -114,9 +115,8 @@ import { usePageMeta } from '../../core/seo/page-meta';
             </li>
           }
         </ul>
-        </div>
 
-        <section hlmCard>
+        <section hlmCard class="lg:col-start-3 lg:row-start-1" id="cart-summary">
           <div hlmCardContent class="flex flex-col gap-3">
             @for (total of cart.totals(); track total.currency) {
               <p class="flex justify-between text-lg font-medium" aria-describedby="cart-tax-note">

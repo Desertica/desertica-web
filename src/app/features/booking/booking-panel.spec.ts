@@ -32,6 +32,7 @@ describe('BookingPanel', () => {
   const day = tomorrowDeparture();
 
   beforeEach(async () => {
+    sessionStorage.clear();
     stubMatchMedia(() => false);
     await TestBed.configureTestingModule({
       providers: [
@@ -228,7 +229,69 @@ describe('BookingPanel', () => {
     const flow = TestBed.inject(BookingFlow);
     expect(flow.hold()?.token).toBe('hold-1');
     expect(flow.selection()).toMatchObject({ tourSlug: 'dune-buggy', currency: 'USD', adults: 1 });
+    // also kept in the cart, so leaving the checkout does not lose it
+    expect(TestBed.inject(CartService).items()).toMatchObject([{ departureId: DEPARTURE_ID }]);
     expect(TestBed.inject(Router).url).toBe('/checkout');
+  });
+
+  describe('changing an item already chosen', () => {
+    const item = () => ({
+      tourSlug: 'dune-buggy',
+      departureId: DEPARTURE_ID,
+      startsAt: day.startsAt,
+      meetingPoint: null,
+      currency: 'USD' as const,
+      format: 'SHARED' as const,
+      language: 'es',
+      adults: 2,
+      children: 0,
+      quote: QUOTE,
+      paymentKind: 'DEPOSIT' as const,
+    });
+
+    const edit = async (holdOnSave: boolean) => {
+      const mounted = await mount();
+      mounted.fixture.componentRef.setInput('editing', item());
+      mounted.fixture.componentRef.setInput('holdOnSave', holdOnSave);
+      await settle(mounted.fixture);
+      const saved = vi.fn();
+      mounted.fixture.componentInstance.saved.subscribe(saved);
+      return { ...mounted, saved };
+    };
+
+    it('starts from the item and has one save button, without the cart and the mobile bar', async () => {
+      const { fixture, internals } = await edit(false);
+      const root = fixture.nativeElement as HTMLElement;
+
+      expect(internals.adults()).toBe(2);
+      expect(root.querySelector('#booking-save')).not.toBeNull();
+      expect(root.querySelector('#booking-continue')).toBeNull();
+      expect(root.querySelector('#booking-add')).toBeNull();
+      expect(document.querySelector('#booking-bar')).toBeNull();
+    });
+
+    it('in the cart, saves the change without holding seats', async () => {
+      const { fixture, saved } = await edit(false);
+      (fixture.nativeElement.querySelector('#booking-save') as HTMLButtonElement).click();
+      await settle(fixture);
+
+      expect(mock.calls.some((call) => call.path === '/public/holds')).toBe(false);
+      expect(saved).toHaveBeenCalledWith({
+        previous: DEPARTURE_ID,
+        next: expect.objectContaining({ departureId: DEPARTURE_ID, adults: 2, paymentKind: 'DEPOSIT' }),
+      });
+    });
+
+    it('in the checkout, holds the new seats before saving', async () => {
+      const { fixture, saved } = await edit(true);
+      (fixture.nativeElement.querySelector('#booking-save') as HTMLButtonElement).click();
+      await settle(fixture);
+
+      expect(mock.calls.find((call) => call.path === '/public/holds')?.body).toEqual({ departureId: DEPARTURE_ID, seats: 2 });
+      expect(TestBed.inject(BookingFlow).hold()?.token).toBe('hold-1');
+      expect(saved).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(Router).url).not.toBe('/checkout');
+    });
   });
 
   it('shows the total with the deposit and the free date change as reasons to book, and leaves the choice to the checkout', async () => {

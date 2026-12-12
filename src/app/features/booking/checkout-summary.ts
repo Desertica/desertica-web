@@ -6,6 +6,7 @@ import { formatMoney, limaDateLine, limaTime } from '../../core/booking/format';
 import { CatalogService } from '../../core/catalog/catalog';
 import { I18nService } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
+import { ChangeSelection } from './change-selection';
 
 /** What the visitor pays today: the deposit when they chose it and the quote has one, else the total. */
 export function amountToday(selection: BookingSelection, kind: 'FULL' | 'DEPOSIT'): number {
@@ -20,7 +21,7 @@ export function amountToday(selection: BookingSelection, kind: 'FULL' | 'DEPOSIT
 @Component({
   selector: 'app-checkout-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, TranslatePipe, HlmCardImports],
+  imports: [NgOptimizedImage, TranslatePipe, HlmCardImports, ChangeSelection],
   host: { class: 'block' },
   template: `
     @let s = selection();
@@ -34,9 +35,16 @@ export function amountToday(selection: BookingSelection, kind: 'FULL' | 'DEPOSIT
             <p class="font-heading text-lg leading-tight" [attr.id]="primary() ? 'checkout-tour' : null">{{ title() }}</p>
             <p>{{ date() }} · {{ time() }}</p>
             @if (canChange()) {
-              <button type="button" class="w-fit text-start underline underline-offset-4" [attr.id]="primary() ? 'checkout-change' : null" (click)="changeSelection.emit()">
-                {{ 'checkout.change' | translate: i18n.locale() }}
-              </button>
+              <app-change-selection
+                [item]="s"
+                [holdOnSave]="true"
+                labelKey="checkout.change"
+                variant="link"
+                size="default"
+                buttonClass="text-foreground h-auto w-fit p-0 text-start text-sm font-normal underline"
+                [buttonId]="primary() ? 'checkout-change' : null"
+                (changed)="changeSelection.emit($event)"
+              />
             }
           </div>
         </div>
@@ -88,9 +96,9 @@ export function amountToday(selection: BookingSelection, kind: 'FULL' | 'DEPOSIT
   `,
 })
 export class CheckoutSummary {
-  /** Shows "Change date or people", which gives the seats back and returns to the tour page. */
+  /** Shows "Change date or people": a dialog that holds the new seats before giving the old ones back. */
   readonly canChange = input(false);
-  readonly changeSelection = output<void>();
+  readonly changeSelection = output<{ previous: string; next: BookingSelection }>();
   private readonly catalog = inject(CatalogService);
   protected readonly i18n = inject(I18nService);
 

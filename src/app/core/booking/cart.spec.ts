@@ -40,6 +40,24 @@ describe('CartService', () => {
     expect(cart.items()[0]?.adults).toBe(3);
   });
 
+  it('puts a changed item in the place of the old one, merging a departure already in the cart', () => {
+    const cart = TestBed.inject(CartService);
+    cart.add(item('a', 15800));
+    cart.add(item('b', 5000));
+    cart.add(item('c', 7000));
+
+    cart.replace('a', item('z', 9000));
+    expect(cart.items().map((i) => i.departureId)).toEqual(['z', 'b', 'c']);
+
+    cart.replace('z', item('c', 8000, 4));
+    expect(cart.items().map((i) => i.departureId)).toEqual(['c', 'b']);
+    expect(cart.items()[0]?.adults).toBe(4);
+
+    // the old item is gone (e.g. booked meanwhile): the change is added
+    cart.replace('missing', item('d', 1000));
+    expect(cart.items().map((i) => i.departureId)).toEqual(['c', 'b', 'd']);
+  });
+
   it('removes and clears, and keeps the cart for the rest of the tab', () => {
     const cart = TestBed.inject(CartService);
     cart.add(item('a', 100));

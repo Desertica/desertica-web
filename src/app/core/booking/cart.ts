@@ -66,6 +66,18 @@ export class CartService {
     );
   }
 
+  /** A changed item (other date or party) takes the place of the old one; another item on the new departure is merged into it. */
+  replace(departureId: string, selection: BookingSelection): void {
+    const items = this.items().filter(
+      (item) => item.departureId === departureId || item.departureId !== selection.departureId,
+    );
+    this.set(
+      items.some((item) => item.departureId === departureId)
+        ? items.map((item) => (item.departureId === departureId ? selection : item))
+        : [...items, selection],
+    );
+  }
+
   remove(departureId: string): void {
     this.set(this.items().filter((item) => item.departureId !== departureId));
   }
