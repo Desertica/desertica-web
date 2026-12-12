@@ -2,7 +2,6 @@ import { tourPage } from './tour-pages';
 import {
   catalogTours,
   featuredTours,
-  FOOTER_DESTINATION_IDS,
   TOURS_BANNER_IMAGE,
   TOURS_CLOSER_IMAGE,
   tourById,
@@ -25,10 +24,6 @@ describe('tour catalog', () => {
     expect(featuredTours).toHaveLength(9);
     expect(featuredTours.every((tour) => tour.featured)).toBe(true);
     expect(new Set(catalogTours.map((item) => item.id)).size).toBe(15);
-  });
-
-  it('keeps footer hubs in Nazca, Huacachina, Paracas order', () => {
-    expect(FOOTER_DESTINATION_IDS).toEqual(['nazca', 'huacachina', 'paracas']);
   });
 
   it('uses distinct banner and closer photos that are not card or destination images', () => {

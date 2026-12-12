@@ -12,11 +12,11 @@ import { whatsappGlyph } from './footer-social-icons';
 describe('footer nav', () => {
   it('maps destination hubs and product placeholders', () => {
     expect(footerDestinations.map((item) => item.all.path)).toEqual([
-      '/nazca',
       '/huacachina',
       '/paracas',
+      '/nazca',
     ]);
-    expect(footerDestinations[1]?.children.map((item) => item.path)).toEqual([
+    expect(footerDestinations[0]?.children.map((item) => item.path)).toEqual([
       '/tours/dune-buggy',
       '/tours/oasis-overnight',
       '/tours/huacachina-weekend',
@@ -24,7 +24,7 @@ describe('footer nav', () => {
       '/tours/ica-vineyards',
       '/tours/oasis-walk',
     ]);
-    expect(footerDestinations[1]?.children.every((item) => item.fragment === undefined)).toBe(
+    expect(footerDestinations[0]?.children.every((item) => item.fragment === undefined)).toBe(
       true,
     );
   });
@@ -63,15 +63,15 @@ describe('footer nav', () => {
 });
 
 describe('footer destinations from CMS settings', () => {
-  it('honours footerOrder and showInFooter', () => {
+  it('keeps the header (catalog) order and honours showInFooter', () => {
     const [huacachina, paracas, nazca] = tourDestinations;
     expect(huacachina && paracas && nazca).toBeTruthy();
     const result = buildFooterDestinations([
-      { ...huacachina!, footerOrder: 3 },
-      { ...paracas!, footerOrder: 1, showInFooter: false },
-      { ...nazca!, footerOrder: 2 },
+      huacachina!,
+      { ...paracas!, showInFooter: false },
+      nazca!,
     ]);
 
-    expect(result.map((item) => item.all.path)).toEqual(['/nazca', '/huacachina']);
+    expect(result.map((item) => item.all.path)).toEqual(['/huacachina', '/nazca']);
   });
 });

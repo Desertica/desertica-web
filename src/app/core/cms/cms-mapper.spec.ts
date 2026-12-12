@@ -6,7 +6,6 @@ const options = { mediaBase: 'https://cms.test', fallbackImage: () => 'https://f
 const destination = (locale: 'en' | 'es'): RawEntry => ({
   slug: 'huacachina',
   order: 0,
-  footerOrder: 2,
   showInFooter: false,
   imageUrl: 'https://img/dest.jpg',
   title: locale === 'en' ? 'Huacachina' : 'Huacachina ES',
@@ -504,7 +503,7 @@ describe('mapCms global settings', () => {
     expect(snapshot.messages.es?.['cms.tours.a-tour.assurances.0.title']).toBe('Seguro');
     expect(page?.seoTitleKey).toBe('cms.tours.a-tour.seoTitle');
     expect(page?.seoDescriptionKey).toBeUndefined();
-    expect(snapshot.destinations[0]).toMatchObject({ footerOrder: 2, showInFooter: false });
+    expect(snapshot.destinations[0]).toMatchObject({ showInFooter: false });
   });
 
   it('maps FAQs', () => {

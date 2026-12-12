@@ -24,9 +24,9 @@ describe('CatalogService without a CMS', () => {
     expect(catalog.mediaImage('tours.banner', 'fallback.jpg')).toBe('fallback.jpg');
     expect(catalog.posts()).toEqual([]);
     expect(catalog.footerDestinations().map((item) => item.all.path)).toEqual([
-      '/nazca',
       '/huacachina',
       '/paracas',
+      '/nazca',
     ]);
   });
 });

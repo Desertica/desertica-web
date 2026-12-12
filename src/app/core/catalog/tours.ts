@@ -23,8 +23,6 @@ export type CatalogDestination = {
   titleKey: string;
   allLabelKey: string;
   hubPath: `/${string}`;
-  /** Position in the footer columns; unset keeps the catalog order. */
-  footerOrder?: number;
   /** Hide the destination from the footer when `false`. */
   showInFooter?: boolean;
   leadKey: string;
@@ -211,12 +209,6 @@ export const catalogTours: readonly CatalogTour[] = tourDestinations.flatMap(
 );
 
 export const featuredTours: readonly CatalogTour[] = catalogTours.filter((tour) => tour.featured);
-
-export const FOOTER_DESTINATION_IDS: readonly DestinationId[] = [
-  'nazca',
-  'huacachina',
-  'paracas',
-];
 
 export function destinationById(id: DestinationId): CatalogDestination {
   const destination = tourDestinations.find((item) => item.id === id);

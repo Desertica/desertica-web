@@ -188,7 +188,6 @@ export function mapCms(raw: CmsRaw, options: MapOptions): CmsSnapshot {
         text(base['imageUrl']) ??
         (options.fallbackImage('destination', slug) || placeholder),
       tours,
-      footerOrder: num(base['footerOrder']),
       showInFooter: base['showInFooter'] !== false,
       ...{ order: num(base['order']) ?? 0 },
     } as CatalogDestination);

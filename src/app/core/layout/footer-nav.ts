@@ -1,4 +1,4 @@
-import { type CatalogDestination, FOOTER_DESTINATION_IDS, tourDestinations, tourPath } from '../catalog/tours';
+import { type CatalogDestination, tourDestinations, tourPath } from '../catalog/tours';
 import type { CmsNavLink, MediaSlot, SiteSettings } from '../cms/cms-models';
 import { DEFAULT_SITE, type SocialId, socialUrl } from '../cms/site-defaults';
 import {
@@ -45,24 +45,15 @@ export const footerBrandLinks: readonly FooterLink[] = [
 ];
 
 /**
- * Footer columns follow `footerOrder` from the CMS. Destinations without one fall back to
- * `FOOTER_DESTINATION_IDS`, then to catalog order. `showInFooter: false` hides a destination.
+ * Footer columns keep the catalog order, the same as the header menu.
+ * `showInFooter: false` hides a destination.
  */
 export function buildFooterDestinations(
   destinations: readonly CatalogDestination[],
 ): readonly FooterDestination[] {
-  const fallbackRank = (id: string): number => {
-    const index = FOOTER_DESTINATION_IDS.indexOf(id);
-    return index === -1 ? FOOTER_DESTINATION_IDS.length : index;
-  };
-  const rank = (destination: CatalogDestination): number =>
-    destination.footerOrder ?? fallbackRank(destination.id);
-
   return destinations
     .filter((destination) => destination.showInFooter !== false)
-    .map((destination, index) => ({ destination, index }))
-    .sort((a, b) => rank(a.destination) - rank(b.destination) || a.index - b.index)
-    .map(({ destination }) => ({
+    .map((destination) => ({
       titleKey: destination.titleKey,
       all: { labelKey: destination.allLabelKey, path: destination.hubPath },
       children: destination.tours.map((tour) => ({
