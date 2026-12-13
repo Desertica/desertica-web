@@ -11,7 +11,7 @@ import { mockApi } from '../../testing/mock-api';
 import { settle } from '../../testing/settle';
 import { CheckoutStep } from '../../core/booking/checkout-step';
 import { loadPublicApi } from '../../testing/public-api';
-import { Checkout } from './checkout';
+import { Checkout, fullName } from './checkout';
 
 const selection = (): BookingSelection => ({
   tourSlug: 'dune-buggy',
@@ -463,5 +463,13 @@ describe('Checkout', () => {
 
     expect(fixture.nativeElement.querySelector('#checkout-expired')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('form')).toBeNull();
+  });
+});
+
+describe('fullName', () => {
+  it('joins the names without stray spaces for the boleta', () => {
+    expect(fullName(' Mateo ', ' vilchez')).toBe('Mateo vilchez');
+    expect(fullName('Ana  María', '')).toBe('Ana María');
+    expect(fullName(undefined, null)).toBe('');
   });
 });

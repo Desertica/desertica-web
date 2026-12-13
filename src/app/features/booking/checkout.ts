@@ -123,6 +123,11 @@ type Booked = { booking: PublicBooking; accessToken: string; selection: BookingS
  * closed, the data stays and the same button tries again. `/checkout/payment/:ref` remains for
  * links and reloads.
  */
+
+/** «Mateo  vilchez » → «Mateo vilchez»: the boleta shows the name as typed, so stray spaces go. */
+export const fullName = (first?: string | null, last?: string | null): string =>
+  `${first ?? ''} ${last ?? ''}`.trim().replace(/\s+/g, ' ');
+
 @Component({
   selector: 'app-checkout',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -753,7 +758,7 @@ export class Checkout {
 
       const billing = this.form.controls.billing.controls.name;
       if (billing.pristine && this.form.controls.billing.controls.docType.value === 'BOLETA') {
-        billing.setValue(`${customer.firstName ?? ''} ${customer.lastName ?? ''}`.trim(), { emitEvent: false });
+        billing.setValue(fullName(customer.firstName, customer.lastName), { emitEvent: false });
       }
     });
   }
@@ -766,7 +771,7 @@ export class Checkout {
       name.reset('');
     } else {
       const customer = this.form.controls.customer.getRawValue();
-      name.reset(`${customer.firstName} ${customer.lastName}`.trim());
+      name.reset(fullName(customer.firstName, customer.lastName));
     }
 
     this.onDocType(mode === 'factura' ? 'FACTURA' : 'BOLETA');
@@ -996,7 +1001,7 @@ export class Checkout {
         : {
             billing: {
               docType: value.billing.docType,
-              name: value.billing.docType === 'BOLETA' ? `${value.customer.firstName} ${value.customer.lastName}`.trim() : value.billing.name.trim(),
+              name: value.billing.docType === 'BOLETA' ? fullName(value.customer.firstName, value.customer.lastName) : value.billing.name.trim().replace(/\s+/g, ' '),
               idDocType: value.billing.idDocType,
               idDocNumber: value.billing.idDocNumber.trim(),
               address: optional(value.billing.address),
