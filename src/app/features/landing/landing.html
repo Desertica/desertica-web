@@ -66,109 +66,117 @@
 </section>
 
 <section data-pitch class="surface-grain bg-background pt-16 pb-20 sm:pt-20 sm:pb-24">
-  <div
-    class="relative z-10 mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center"
-  >
-    <div class="max-w-4xl">
-      <p class="eyebrow">
-        {{ 'home.pitchKicker' | translate: i18n.locale() }}
-      </p>
-      <h2
-        data-pitch-headline
-        class="font-heading mt-4 text-4xl text-balance sm:text-6xl lg:text-5xl"
-      >
-        {{ 'home.pitchHeadline' | translate: i18n.locale() }}
-      </h2>
-      <div class="mt-10 flex flex-col gap-6">
-        @for (beat of pitchBeats; track beat) {
-          <p data-pitch-beat class="text-muted-foreground max-w-2xl text-base sm:text-lg">
-            {{ beat | translate: i18n.locale() }}
-          </p>
-        }
+  <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+    <p data-pitch-eyebrow class="eyebrow">
+      {{ 'home.pitchKicker' | translate: i18n.locale() }}
+    </p>
+    <h2
+      data-pitch-headline
+      class="font-heading mt-4 max-w-3xl text-4xl text-balance sm:text-6xl lg:text-5xl"
+    >
+      {{ 'home.pitchHeadline' | translate: i18n.locale() }}
+    </h2>
+    <!-- Two columns of the same height: the card starts with the first line and ends with the buttons. -->
+    <div class="mt-10 grid gap-10 lg:grid-cols-2 lg:items-stretch lg:gap-16">
+      <div class="flex flex-col">
+        <div class="flex flex-col gap-5">
+          @for (beat of pitchBeats; track beat) {
+            <p data-pitch-beat class="text-muted-foreground max-w-xl text-base sm:text-lg">
+              {{ beat | translate: i18n.locale() }}
+            </p>
+          }
+        </div>
+        <div
+          data-pitch-cta
+          class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4 lg:mt-auto lg:pt-10"
+        >
+          @if (sampleDay()) {
+            <a
+              hlmBtn
+              appPlanTripHover
+              size="lg"
+              class="w-fit transition-none"
+              routerLink="/full-days"
+              id="home-full-day-cta"
+            >
+              {{ 'home.fullDayCta' | translate: i18n.locale() }}
+            </a>
+            <a
+              class="text-muted-foreground text-sm underline underline-offset-4"
+              [routerLink]="planTrip().path"
+            >
+              {{ planTrip().labelKey | translate: i18n.locale() }}
+            </a>
+          } @else {
+            <a
+              hlmBtn
+              appPlanTripHover
+              size="lg"
+              class="w-fit transition-none"
+              [routerLink]="planTrip().path"
+            >
+              {{ planTrip().labelKey | translate: i18n.locale() }}
+            </a>
+          }
+        </div>
       </div>
-      <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
-        @if (sampleDay()) {
-          <a
-            hlmBtn
-            appPlanTripHover
-            size="lg"
-            class="w-fit transition-none"
-            routerLink="/full-days"
-            id="home-full-day-cta"
-          >
-            {{ 'home.fullDayCta' | translate: i18n.locale() }}
-          </a>
-          <a
-            class="text-muted-foreground text-sm underline underline-offset-4"
-            [routerLink]="planTrip().path"
-          >
-            {{ planTrip().labelKey | translate: i18n.locale() }}
-          </a>
-        } @else {
-          <a
-            hlmBtn
-            appPlanTripHover
-            size="lg"
-            class="w-fit transition-none"
-            [routerLink]="planTrip().path"
-          >
-            {{ planTrip().labelKey | translate: i18n.locale() }}
-          </a>
-        }
-      </div>
-    </div>
 
-    @if (sampleDay(); as day) {
-      <div
-        data-pitch-beat
-        class="border-border bg-card rounded-xl border p-5 sm:p-6"
-        id="home-full-day"
-      >
-        <p class="text-muted-foreground text-xs font-medium tracking-[0.16em] uppercase">
-          {{ 'home.fullDayExample' | translate: i18n.locale() }}
-        </p>
-        <ol class="mt-5 flex flex-col">
-          @for (step of day.steps; track step.id; let first = $first) {
-            @if (!first) {
-              <li class="text-muted-foreground flex items-center gap-4 text-xs" aria-hidden="true">
-                <span class="flex w-16 shrink-0 justify-center">
-                  <span class="border-muted-foreground/40 h-8 border-l-2 border-dashed"></span>
-                </span>
-                @if (step.transfer !== 'NONE') {
-                  <span class="flex items-center gap-1.5">
-                    <ng-icon name="lucideBus" class="shrink-0" />
-                    {{
-                      (step.transfer === 'INCLUDED'
-                        ? 'home.fullDayTransfer'
-                        : 'home.fullDayTransferExtra'
-                      ) | translate: i18n.locale()
-                    }}
+      @if (sampleDay(); as day) {
+        <div
+          data-pitch-card
+          class="border-border bg-card flex flex-col border p-5 sm:p-6"
+          id="home-full-day"
+        >
+          <p class="text-muted-foreground text-xs font-medium tracking-[0.16em] uppercase">
+            {{ 'home.fullDayExample' | translate: i18n.locale() }}
+          </p>
+          <ol class="mt-5 flex flex-col">
+            @for (step of day.steps; track step.id; let first = $first) {
+              @if (!first) {
+                <li
+                  data-pitch-step
+                  class="text-muted-foreground flex items-center gap-4 text-xs"
+                  aria-hidden="true"
+                >
+                  <span class="flex w-16 shrink-0 justify-center">
+                    <span class="border-muted-foreground/40 h-8 border-l-2 border-dashed"></span>
                   </span>
-                }
+                  @if (step.transfer !== 'NONE') {
+                    <span class="flex items-center gap-1.5">
+                      <ng-icon name="lucideBus" class="shrink-0" />
+                      {{
+                        (step.transfer === 'INCLUDED'
+                          ? 'home.fullDayTransfer'
+                          : 'home.fullDayTransferExtra'
+                        ) | translate: i18n.locale()
+                      }}
+                    </span>
+                  }
+                </li>
+              }
+              <li data-pitch-step class="flex items-center gap-4">
+                <img
+                  [ngSrc]="step.image"
+                  alt=""
+                  width="64"
+                  height="64"
+                  class="size-16 shrink-0 rounded-lg object-cover"
+                />
+                <div class="min-w-0">
+                  <p class="font-medium">{{ step.titleKey | translate: i18n.locale() }}</p>
+                  <p class="text-muted-foreground text-sm tabular-nums">
+                    {{ step.block }} · {{ step.time }}
+                  </p>
+                </div>
               </li>
             }
-            <li class="flex items-center gap-4">
-              <img
-                [ngSrc]="step.image"
-                alt=""
-                width="64"
-                height="64"
-                class="size-16 shrink-0 rounded-lg object-cover"
-              />
-              <div class="min-w-0">
-                <p class="font-medium">{{ step.titleKey | translate: i18n.locale() }}</p>
-                <p class="text-muted-foreground text-sm tabular-nums">
-                  {{ step.block }} · {{ step.time }}
-                </p>
-              </div>
-            </li>
-          }
-        </ol>
-        <p class="border-border text-primary mt-5 border-t pt-4 text-sm font-medium">
-          {{ day.deal }}
-        </p>
-      </div>
-    }
+          </ol>
+          <p class="border-border text-primary mt-5 border-t pt-4 text-sm font-medium lg:mt-auto">
+            {{ day.deal }}
+          </p>
+        </div>
+      }
+    </div>
   </div>
 </section>
 

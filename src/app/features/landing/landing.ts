@@ -121,6 +121,8 @@ export class Landing {
 
     effect(() => {
       this.i18n.locale();
+      // The sample day arrives after the first paint; the section's entrance must include it.
+      this.sampleDay();
       if (!this.motionReady()) {
         return;
       }
@@ -212,7 +214,7 @@ export class Landing {
 
           const pitch = this.host.nativeElement.querySelector('[data-pitch]');
           const headline = this.host.nativeElement.querySelector('[data-pitch-headline]');
-          const beats = this.host.nativeElement.querySelectorAll('[data-pitch-beat]');
+          const q = (selector: string) => [...this.host.nativeElement.querySelectorAll(selector)];
           if (!(pitch instanceof HTMLElement) || !(headline instanceof HTMLElement) || !SplitText) {
             return;
           }
@@ -222,31 +224,23 @@ export class Landing {
             return;
           }
 
+          // Plays once as the section comes in, at reading pace, instead of following the scroll:
+          // with a scrub the card and the last lines were still half faded while being read.
           closeSplit = new SplitText(headline, { type: 'words,lines' });
           closeTween = gsap
             .timeline({
-              scrollTrigger: {
-                trigger: pitch,
-                start: 'top 75%',
-                end: 'bottom 60%',
-                scrub: true,
-              },
+              defaults: { ease: 'power2.out', duration: 0.6 },
+              scrollTrigger: { trigger: pitch, start: 'top 70%', once: true },
             })
-            .from(closeSplit.words, {
-              y: 24,
-              autoAlpha: 0,
-              stagger: 0.04,
-              ease: 'none',
-            })
+            .from(q('[data-pitch-eyebrow]'), { y: 12, autoAlpha: 0, duration: 0.4 })
+            .from(closeSplit.words, { y: 24, autoAlpha: 0, stagger: 0.035 }, '-=0.2')
+            .from(q('[data-pitch-beat]'), { y: 16, autoAlpha: 0, stagger: 0.12 }, '-=0.3')
+            .from(q('[data-pitch-cta]'), { y: 12, autoAlpha: 0, duration: 0.45 }, '-=0.3')
+            .from(q('[data-pitch-card]'), { x: 24, autoAlpha: 0, duration: 0.7 }, 0.35)
             .from(
-              beats,
-              {
-                y: 20,
-                autoAlpha: 0,
-                stagger: 0.1,
-                ease: 'none',
-              },
-              0.35,
+              q('[data-pitch-step]'),
+              { y: 12, autoAlpha: 0, stagger: 0.12, duration: 0.45 },
+              0.6,
             );
         };
 
