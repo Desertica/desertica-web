@@ -187,19 +187,17 @@ export class Landing {
             return;
           }
 
+          // Same entrance as the Full Days section: plays once, eyebrow, words, then the line below.
+          const q = (selector: string) => [...this.host.nativeElement.querySelectorAll(selector)];
           whySplit = new SplitText(whyHeadline, { type: 'words,lines' });
-          whyTween = gsap.from(whySplit.words, {
-            y: 24,
-            autoAlpha: 0,
-            stagger: 0.04,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: whyHeadline,
-              start: 'top 75%',
-              end: 'bottom 60%',
-              scrub: true,
-            },
-          });
+          whyTween = gsap
+            .timeline({
+              defaults: { ease: 'power2.out', duration: 0.6 },
+              scrollTrigger: { trigger: whyHeadline, start: 'top 75%', once: true },
+            })
+            .from(q('[data-why-eyebrow]'), { y: 12, autoAlpha: 0, duration: 0.4 })
+            .from(whySplit.words, { y: 24, autoAlpha: 0, stagger: 0.035 }, '-=0.2')
+            .from(q('[data-why-support]'), { y: 16, autoAlpha: 0 }, '-=0.3');
         };
 
         let closeSplit: { revert: () => void; words: Element[] } | undefined;
