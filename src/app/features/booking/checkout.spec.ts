@@ -135,7 +135,7 @@ describe('Checkout', () => {
     expect((root.querySelector('#c-first') as HTMLInputElement).value).toBe('Ana');
   });
 
-  it('changes the date or party from the summary in a dialog, keeping the seats until the change is saved', async () => {
+  it('changes the date or party from the summary in a side panel, keeping the seats until the change is saved', async () => {
     const { fixture, flow } = await mount();
     (fixture.nativeElement.querySelector('#checkout-change') as HTMLButtonElement).click();
     await settle(fixture);

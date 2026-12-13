@@ -128,7 +128,7 @@ describe('Cart page', () => {
 
     expect(el.querySelector('li img')).not.toBeNull();
     expect(el.textContent).toContain('Group · Español');
-    // "Change date" opens the booking form in a dialog instead of leaving the cart
+    // "Change date" opens the booking form in a side panel instead of leaving the cart
     expect([...el.querySelectorAll('button')].some((b) => /Change date/.test(b.textContent ?? ''))).toBe(true);
     const more = [...el.querySelectorAll('button')].find((b) => /More people/.test(b.getAttribute('aria-label') ?? '')) as HTMLButtonElement;
     more.click();

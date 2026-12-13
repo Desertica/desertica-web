@@ -99,7 +99,7 @@ const DEPARTURE_CARDS = 4;
   ],
   host: { class: 'block w-full' },
   template: `
-    <section hlmCard class="@container" [class.border-0]="!!editing()" [class.shadow-none]="!!editing()">
+    <section hlmCard class="@container" [class.border-0]="!!editing()" [class.shadow-none]="!!editing()" [class.flex-1]="!!editing()" [class.overflow-visible]="!!editing()">
       @if (!editing()) {
       <div hlmCardHeader>
         <p id="booking-from" class="font-heading text-2xl tracking-wide uppercase">
@@ -107,7 +107,7 @@ const DEPARTURE_CARDS = 4;
         </p>
       </div>
       }
-      <div hlmCardContent class="flex flex-col gap-6">
+      <div hlmCardContent class="flex flex-col gap-6" [class.flex-1]="!!editing()" [class.overflow-visible]="!!editing()">
         @if (showTrip()) {
           <!-- Already in the cart: the panel shows what is there instead of asking everything again. -->
           <p class="flex items-center gap-2 text-sm font-medium" role="status" id="booking-in-trip">
@@ -406,6 +406,14 @@ const DEPARTURE_CARDS = 4;
             </div>
           </div>
 
+          <!-- While editing in the side sheet, the total and the save button stay pinned at its bottom. -->
+          <div
+            [class]="
+              editing()
+                ? 'bg-popover border-border sticky bottom-0 z-10 mt-auto -mx-6 -mb-6 flex flex-col gap-3 border-t px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]'
+                : 'contents'
+            "
+          >
           @if (quote(); as current) {
             <!-- How much to pay now is chosen once, in the checkout; here the total and two reasons to book. -->
             <div class="flex flex-col gap-1" id="booking-quote">
@@ -423,10 +431,12 @@ const DEPARTURE_CARDS = 4;
                     <span>{{ deposit('booking.depositPerk', current) }}</span>
                   </li>
                 }
-                <li class="flex items-start gap-2" id="booking-date-change">
-                  <ng-icon name="lucideCheck" class="text-tierra mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{{ 'booking.dateChangePerk' | translate: i18n.locale() }}</span>
-                </li>
+                @if (!editing()) {
+                  <li class="flex items-start gap-2" id="booking-date-change">
+                    <ng-icon name="lucideCheck" class="text-tierra mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>{{ 'booking.dateChangePerk' | translate: i18n.locale() }}</span>
+                  </li>
+                }
               </ul>
               <p class="text-muted-foreground text-xs" id="booking-tax-note">
                 <span aria-hidden="true">(*) </span
@@ -461,7 +471,9 @@ const DEPARTURE_CARDS = 4;
                 {{ (holding() ? 'booking.holding' : 'booking.saveChange') | translate: i18n.locale() }}
               </button>
             </div>
-          } @else {
+          }
+          </div>
+          @if (!editing()) {
           <div class="flex flex-col gap-3">
             <app-turnstile (tokenChange)="captcha.set($event)" />
             <button

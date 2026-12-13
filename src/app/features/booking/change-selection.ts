@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideX } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { HlmDialogImports } from '@spartan-ng/helm/dialog';
+import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import type { BookingSelection } from '../../core/booking/booking-flow';
 import { CatalogService } from '../../core/catalog/catalog';
 import { I18nService } from '../../core/i18n/i18n';
@@ -12,21 +12,22 @@ import { BookingPanel } from './booking-panel';
 let nextId = 0;
 
 /**
- * "Change date or people" for an item already chosen: the tour page's booking form opens in a dialog with the
+ * "Change date or people" for an item already chosen: the tour page's booking form opens in a side sheet with the
  * item picked, so the visitor never leaves the cart or the checkout to change it.
  */
 @Component({
   selector: 'app-change-selection',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmDialogImports, HlmButton, NgIcon, TranslatePipe, BookingPanel],
+  imports: [HlmSheetImports, HlmButton, NgIcon, TranslatePipe, BookingPanel],
   providers: [provideIcons({ lucideX })],
   template: `
     @if (tour(); as current) {
-      <hlm-dialog #dialog="hlmDialog">
+      <hlm-sheet #sheet="hlmSheet" side="right">
         <button
           hlmBtn
-          hlmDialogTrigger
+          hlmSheetTrigger
           type="button"
+          side="right"
           [variant]="variant()"
           [size]="size()"
           [class]="buttonClass()"
@@ -34,23 +35,23 @@ let nextId = 0;
         >
           {{ labelKey() | translate: i18n.locale() }}
         </button>
-        <hlm-dialog-content
-          *hlmDialogPortal="let ctx"
+        <hlm-sheet-content
+          *hlmSheetPortal
           [showCloseButton]="false"
-          class="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
+          class="flex flex-col gap-0 overflow-hidden p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
         >
           <div class="border-border flex items-start justify-between gap-3 border-b px-6 py-4">
             <div class="min-w-0">
-              <h2 hlmDialogTitle class="font-heading text-xl">
+              <h2 hlmSheetTitle class="font-heading text-xl">
                 {{ 'booking.changeTitle' | translate: i18n.locale() }}
               </h2>
-              <p hlmDialogDescription class="text-muted-foreground text-sm">
+              <p hlmSheetDescription class="text-muted-foreground text-sm">
                 {{ current.titleKey | translate: i18n.locale() }}
               </p>
             </div>
             <button
               hlmBtn
-              hlmDialogClose
+              hlmSheetClose
               type="button"
               variant="ghost"
               size="icon-sm"
@@ -60,16 +61,17 @@ let nextId = 0;
               <ng-icon name="lucideX" aria-hidden="true" />
             </button>
           </div>
-          <div class="overflow-y-auto overscroll-contain">
+          <div class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
             <app-booking-panel
+              class="flex flex-1 flex-col"
               [tour]="current"
               [editing]="item()"
               [holdOnSave]="holdOnSave()"
-              (saved)="changed.emit($event); dialog.close()"
+              (saved)="changed.emit($event); sheet.close()"
             />
           </div>
-        </hlm-dialog-content>
-      </hlm-dialog>
+        </hlm-sheet-content>
+      </hlm-sheet>
     }
   `,
 })
@@ -87,7 +89,7 @@ export class ChangeSelection {
   readonly buttonId = input<string | null>(null);
   readonly changed = output<{ previous: string; next: BookingSelection }>();
 
-  /** The dialog trigger sets its own id, so the one asked for goes through its input. */
+  /** The sheet trigger sets its own id, so the one asked for goes through its input. */
   private readonly autoId = `change-selection-${++nextId}`;
   protected readonly triggerId = computed(() => this.buttonId() ?? this.autoId);
   protected readonly tour = computed(() => this.catalog.tourById(this.item().tourSlug) ?? null);
