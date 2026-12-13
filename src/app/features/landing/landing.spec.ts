@@ -99,7 +99,7 @@ describe('Landing', () => {
 
     expect(el.querySelectorAll('#home-full-day ol img')).toHaveLength(2);
     expect(el.querySelector('#home-full-day')?.textContent).toContain(
-      'Get 10% off with Desértica Full Days',
+      'Get 10% off when you build your Full Day',
     );
     expect(el.querySelector('#home-full-day-cta')?.getAttribute('href')).toBe('/full-days');
   });
