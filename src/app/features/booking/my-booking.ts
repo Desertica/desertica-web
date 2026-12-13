@@ -7,6 +7,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { injectFocusFirstInvalid } from '../../core/forms/focus-first-invalid';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -172,6 +173,7 @@ export class MyBooking {
   /** Booking reference from the path; absent on `/booking`. */
   readonly reference = input<string>();
   protected readonly i18n = inject(I18nService);
+  private readonly focusFirstInvalid = injectFocusFirstInvalid();
   protected readonly booking = signal<PublicBooking | null>(null);
   protected readonly loading = signal(false);
   protected readonly denied = signal(false);
@@ -220,7 +222,11 @@ export class MyBooking {
   protected async requestAccess(): Promise<void> {
     this.attempted.set(true);
     this.access.markAllAsTouched();
-    if (this.access.invalid || this.sending()) {
+    if (this.access.invalid) {
+      this.focusFirstInvalid();
+      return;
+    }
+    if (this.sending()) {
       return;
     }
 

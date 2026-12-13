@@ -1,11 +1,11 @@
-<section class="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6">
+<section class="mx-auto min-h-[calc(100dvh-var(--header-h))] max-w-6xl px-4 pt-10 pb-16 text-center sm:px-6">
   <h1 class="font-heading text-4xl">{{ 'pages.contactTitle' | translate: i18n.locale() }}</h1>
-  <p class="text-muted-foreground mx-auto mt-4 max-w-2xl">
+  <p class="text-muted-foreground mx-auto mt-2 max-w-2xl">
     {{ 'pages.contactLead' | translate: i18n.locale() }}
   </p>
 
-  <div class="mt-10 grid gap-8 md:grid-cols-2 md:gap-0">
-    <div class="relative h-80 w-full shrink-0 overflow-hidden md:h-[32rem] md:self-start">
+  <div class="bg-card border-border mt-8 grid border md:grid-cols-2">
+    <div class="relative h-80 w-full overflow-hidden md:h-auto">
       <img
         [ngSrc]="bandImage"
         fill
@@ -16,15 +16,15 @@
       />
     </div>
 
-    <div class="px-0 text-left md:px-8">
+    <div class="p-6 text-left">
       <p class="font-medium">{{ 'contact.replyTitle' | translate: i18n.locale() }}</p>
       <p class="text-muted-foreground mt-1 text-sm">
         {{ 'contact.replyHours' | translate: i18n.locale() }}
       </p>
 
-      <form class="mt-8" [formGroup]="form" (ngSubmit)="send()" novalidate>
-        <app-required-note class="mb-6 block" />
-        <div hlmFieldGroup>
+      <form class="mt-5" [formGroup]="form" (ngSubmit)="send()" novalidate>
+        <app-required-note class="mb-4 block" />
+        <div hlmFieldGroup class="gap-5">
           <div hlmField>
             <label hlmFieldLabel for="contact-name">
               {{ 'contact.name' | translate: i18n.locale() }}
@@ -109,8 +109,8 @@
             <textarea
               hlmTextarea
               id="contact-message"
-              rows="8"
-              class="field-sizing-fixed h-48 overflow-y-auto"
+              rows="4"
+              class="field-sizing-fixed h-28 overflow-y-auto"
               required
               [attr.maxlength]="messageMax"
               [attr.placeholder]="'contact.messagePlaceholder' | translate: i18n.locale()"
@@ -125,9 +125,9 @@
             }
           </div>
 
-          <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div class="flex flex-col">
             @if (turnstileEnabled) {
-              <div hlmField class="w-fit max-w-full">
+              <div hlmField class="w-fit max-w-full has-[app-turnstile.block]:mb-4">
                 <app-turnstile (tokenChange)="onToken($event)" />
                 @if (showError('captcha')) {
                   <hlm-field-error [forceShow]="true">{{
@@ -137,7 +137,7 @@
               </div>
             }
 
-            <button hlmBtn size="lg" class="min-w-0 w-full lg:flex-1" type="submit">
+            <button hlmBtn size="lg" class="w-full" type="submit">
               {{ 'contact.submit' | translate: i18n.locale() }}
             </button>
           </div>

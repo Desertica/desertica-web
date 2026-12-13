@@ -13,6 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { injectFocusFirstInvalid } from '../../core/forms/focus-first-invalid';
 import {
   AbstractControl,
   FormArray,
@@ -557,6 +558,7 @@ export class Checkout {
   private idempotencyKey: string | null = null;
 
   protected readonly i18n = inject(I18nService);
+  private readonly focusFirstInvalid = injectFocusFirstInvalid();
   protected readonly flow = inject(BookingFlow);
   private readonly cart = inject(CartService);
   protected readonly legalPath = LEGAL_PATH;
@@ -580,7 +582,7 @@ export class Checkout {
     customer.markAllAsTouched();
     passengers.markAllAsTouched();
     if (customer.invalid || passengers.invalid) {
-      setTimeout(() => this.host.querySelector<HTMLElement>('#checkout-step-1 .ng-invalid:not(form, fieldset, div)')?.focus());
+      this.focusFirstInvalid(this.host.querySelector('#checkout-step-1'));
       return;
     }
 
@@ -892,6 +894,9 @@ export class Checkout {
     // an error in your details or the passengers is shown where it is: back on step 1
     if (this.form.controls.customer.invalid || this.form.controls.passengers.invalid) {
       this.step.set(1);
+    }
+    if (this.form.invalid) {
+      this.focusFirstInvalid();
     }
     const selection = this.flow.selection();
     const hold = this.flow.hold();

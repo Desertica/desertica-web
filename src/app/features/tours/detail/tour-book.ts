@@ -8,6 +8,7 @@ import {
   PLATFORM_ID,
   signal,
 } from '@angular/core';
+import { injectFocusFirstInvalid } from '../../../core/forms/focus-first-invalid';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
 import {
@@ -331,6 +332,7 @@ export class TourBook {
 
   readonly tour = input.required<CatalogTour>();
   protected readonly i18n = inject(I18nService);
+  private readonly focusFirstInvalid = injectFocusFirstInvalid();
   protected readonly minDate = startOfLocalDay();
   protected readonly formatPickerDate = formatPickerDate;
   private readonly prices = inject(TourPrices);
@@ -505,6 +507,7 @@ export class TourBook {
   send(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
+      this.focusFirstInvalid();
       return;
     }
 

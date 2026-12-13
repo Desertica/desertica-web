@@ -63,16 +63,15 @@ describe('Contact', () => {
     const message = compiled.querySelector('#contact-message');
     expect(message).not.toBeNull();
     expect(message?.className).toContain('field-sizing-fixed');
-    expect(message?.className).toContain('h-48');
+    expect(message?.className).toContain('h-28');
     expect(message?.className).toContain('overflow-y-auto');
     expect(compiled.querySelector('#contact-captcha')).toBeNull();
-    expect(compiled.querySelector('.lg\\:flex-row')).not.toBeNull();
     expect(compiled.textContent).not.toContain('robot');
     expect(compiled.querySelector('script[src*="cloudflare"]')).toBeNull();
     const submit = compiled.querySelector('button[type="submit"]');
     expect(submit?.textContent).toContain('Send');
     expect(submit?.className).toContain('h-10');
-    expect(submit?.className).toContain('flex-1');
+    expect(submit?.className).toContain('w-full');
     expect(submit?.className).not.toContain('min-h-16');
     expect(compiled.querySelector('#contact-name')?.getAttribute('maxlength')).toBe('80');
     expect(compiled.querySelector('#contact-email')?.getAttribute('maxlength')).toBe('254');

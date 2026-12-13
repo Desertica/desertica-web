@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { injectFocusFirstInvalid } from '../../core/forms/focus-first-invalid';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -403,6 +404,7 @@ export class ComplaintsBook {
   private readonly turnstile = viewChild(Turnstile);
 
   protected readonly i18n = inject(I18nService);
+  private readonly focusFirstInvalid = injectFocusFirstInvalid();
   protected readonly limits = COMPLAINT_LIMITS;
   protected readonly docTypes = ID_DOC_TYPES;
   protected readonly currencies = ['', 'PEN', 'USD'] as const;
@@ -606,6 +608,7 @@ export class ComplaintsBook {
     const broken = this.steps.find((n) => !this.stepValid(n));
     if (broken) {
       this.step.set(broken);
+      this.focusFirstInvalid();
       return;
     }
 

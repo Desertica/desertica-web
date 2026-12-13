@@ -9,6 +9,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { injectFocusFirstInvalid } from '../../core/forms/focus-first-invalid';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
@@ -180,6 +181,7 @@ export class Waiver {
   /** Waiver token from the e-mailed path. */
   readonly token = input.required<string>();
   protected readonly i18n = inject(I18nService);
+  private readonly focusFirstInvalid = injectFocusFirstInvalid();
   protected readonly docTypes = SIGNER_DOCS;
   protected readonly docLabel = (type: string): string => this.i18n.t(`checkout.doc.${type}`);
   protected readonly load = signal<Load>('loading');
@@ -242,7 +244,11 @@ export class Waiver {
     this.attempted.set(true);
     this.sign.markAllAsTouched();
     const value = this.sign.getRawValue();
-    if (this.sign.invalid || this.sending() || !isValidIdDocument(value.signerDocType, value.signerDocNumber)) {
+    if (this.sign.invalid) {
+      this.focusFirstInvalid();
+      return;
+    }
+    if (this.sending() || !isValidIdDocument(value.signerDocType, value.signerDocNumber)) {
       return;
     }
 

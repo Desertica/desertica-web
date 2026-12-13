@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { injectFocusFirstInvalid } from '../../core/forms/focus-first-invalid';
 import {
   AbstractControl,
   FormControl,
@@ -77,6 +78,7 @@ export class Contact {
   protected readonly turnstileEnabled = inject(PUBLIC_CONFIG).turnstileSiteKey !== null;
 
   protected readonly i18n = inject(I18nService);
+  private readonly focusFirstInvalid = injectFocusFirstInvalid();
   protected readonly bandImage = inject(CatalogService).mediaImage('contact.band', CONTACT_BAND_IMAGE);
   private readonly limits = inject(CatalogService).forms();
   protected readonly nameMax = this.limits.nameMax;
@@ -175,7 +177,11 @@ export class Contact {
 
   protected async send(): Promise<void> {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.sending()) {
+    if (this.form.invalid) {
+      this.focusFirstInvalid();
+      return;
+    }
+    if (this.sending()) {
       return;
     }
 

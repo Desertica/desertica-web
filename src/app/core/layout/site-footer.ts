@@ -8,6 +8,7 @@ import {
 } from './footer-payment-icons';
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input } from '@angular/core';
+import { injectFocusFirstInvalid } from '../forms/focus-first-invalid';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
@@ -68,6 +69,7 @@ export class SiteFooter {
   private readonly catalog = inject(CatalogService);
 
   protected readonly i18n = inject(I18nService);
+  private readonly focusFirstInvalid = injectFocusFirstInvalid();
   protected readonly consent = inject(ConsentService);
   protected readonly bounceCenter = BOUNCE_CENTER;
   protected readonly brandLinks = this.catalog.footerBrandLinks;
@@ -155,6 +157,7 @@ export class SiteFooter {
     event.preventDefault();
     if (this.email.invalid) {
       this.email.markAsTouched();
+      this.focusFirstInvalid();
       return;
     }
 

@@ -162,6 +162,8 @@ Estructura fija, como en Contacto y Checkout:
 
 Grupos de opciones van en `<fieldset hlmFieldSet>` con `<legend hlmFieldLegend>`.
 
+Errores, en todos los formularios: el mensaje va debajo de su campo, corto, y el formulario crece para mostrarlo (no se reserva el hueco). Al enviar con errores, el cursor va al primer campo con error y la página lo trae a la vista si quedó fuera: `injectFocusFirstInvalid()` (`core/forms/focus-first-invalid.ts`), llamado en el `return` del envío inválido.
+
 Qué control usar:
 
 | Necesidad | Control (`libs/ui`) |
