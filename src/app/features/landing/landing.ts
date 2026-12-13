@@ -101,8 +101,7 @@ export class Landing {
     return steps.length >= plan.minTours
       ? {
           steps,
-          percent: plan.discountPercent,
-          deal: this.i18n.t('home.fullDayDeal').replace('{n}', String(plan.minTours)),
+          deal: this.i18n.t('home.fullDayDeal').replace('{percent}', String(plan.discountPercent)),
         }
       : null;
   });

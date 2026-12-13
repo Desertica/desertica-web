@@ -99,7 +99,7 @@ describe('Landing', () => {
 
     expect(el.querySelectorAll('#home-full-day ol img')).toHaveLength(2);
     expect(el.querySelector('#home-full-day')?.textContent).toContain(
-      'Combine 2 or more tours on the same day and save',
+      'Get 10% off with Desértica Full Days',
     );
     expect(el.querySelector('#home-full-day-cta')?.getAttribute('href')).toBe('/full-days');
   });
