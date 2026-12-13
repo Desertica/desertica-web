@@ -24,9 +24,9 @@ export function injectFocusFirstInvalid(): (root?: ParentNode | null) => void {
       const field = invalid.matches(FOCUSABLE) ? invalid : (invalid.querySelector<HTMLElement>(FOCUSABLE) ?? invalid);
       field.focus({ preventScroll: true });
       const box = field.closest<HTMLElement>('[hlmField]') ?? field;
-      const { top, bottom } = box.getBoundingClientRect();
-      // 96px: under the fixed header, same offset SmoothScroll uses
-      if (top < 96 || bottom > window.innerHeight) {
+      const { top, bottom, height } = box.getBoundingClientRect();
+      // no size: not laid out (hidden, or a test DOM), nothing to scroll to; 96px: under the fixed header, as SmoothScroll
+      if (height > 0 && (top < 96 || bottom > window.innerHeight)) {
         scroll.scrollToElement(box);
       }
     });
