@@ -167,37 +167,63 @@ export class Landing {
           document.documentElement.dataset['intro'] = 'done';
         };
 
-        let whySplit: { revert: () => void; words: Element[] } | undefined;
-        let whyTween: { kill: () => void; scrollTrigger?: { kill: () => void } } | undefined;
+        const splits: { revert: () => void }[] = [];
+        const tweens: { kill: () => void; scrollTrigger?: { kill: () => void } }[] = [];
 
+        // Every section below the hero enters the same way as Full Days: once, at reading pace.
         this.bindWhy = () => {
-          whyTween?.scrollTrigger?.kill();
-          whyTween?.kill();
-          whySplit?.revert();
-          whySplit = undefined;
-          whyTween = undefined;
-
-          const whyHeadline = this.host.nativeElement.querySelector('[data-why-headline]');
-          if (!(whyHeadline instanceof HTMLElement) || !SplitText) {
+          tweens.splice(0).forEach((tween) => {
+            tween.scrollTrigger?.kill();
+            tween.kill();
+          });
+          splits.splice(0).forEach((split) => split.revert());
+          if (!SplitText) {
             return;
           }
 
-          whyHeadline.textContent = this.i18n.t('home.whyHeadline');
-          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            return;
-          }
-
-          // Same entrance as the Full Days section: plays once, eyebrow, words, then the line below.
           const q = (selector: string) => [...this.host.nativeElement.querySelectorAll(selector)];
-          whySplit = new SplitText(whyHeadline, { type: 'words,lines' });
-          whyTween = gsap
-            .timeline({
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const entrance = (trigger: Element) =>
+            gsap.timeline({
               defaults: { ease: 'power2.out', duration: 0.6 },
-              scrollTrigger: { trigger: whyHeadline, start: 'top 75%', once: true },
-            })
-            .from(q('[data-why-eyebrow]'), { y: 12, autoAlpha: 0, duration: 0.4 })
-            .from(whySplit.words, { y: 24, autoAlpha: 0, stagger: 0.035 }, '-=0.2')
-            .from(q('[data-why-support]'), { y: 16, autoAlpha: 0 }, '-=0.3');
+              scrollTrigger: { trigger, start: 'top 75%', once: true },
+            });
+
+          for (const [name, key] of [
+            ['why', 'home.whyHeadline'],
+            ['featured', 'home.featuredTitle'],
+          ]) {
+            const headline = this.host.nativeElement.querySelector(`[data-${name}-headline]`);
+            if (!(headline instanceof HTMLElement)) {
+              continue;
+            }
+            headline.textContent = this.i18n.t(key);
+            if (reduced) {
+              continue;
+            }
+            const split = new SplitText(headline, { type: 'words,lines' });
+            splits.push(split);
+            tweens.push(
+              entrance(headline)
+                .from(q(`[data-${name}-eyebrow]`), { y: 12, autoAlpha: 0, duration: 0.4 })
+                .from(split.words, { y: 24, autoAlpha: 0, stagger: 0.035 }, '-=0.2')
+                .from(q(`[data-${name}-support]`), { y: 16, autoAlpha: 0 }, '-=0.3')
+                // Fade only: a transform left on the gallery's parent would break its pinned scroll.
+                .from(q(`[data-${name}-gallery]`), { autoAlpha: 0, duration: 0.7 }, '-=0.3'),
+            );
+          }
+
+          const destinations = q('[data-destinations] .dest-card');
+          if (!reduced && destinations.length) {
+            tweens.push(
+              entrance(destinations[0]).from(destinations, {
+                y: 24,
+                autoAlpha: 0,
+                stagger: 0.12,
+                clearProps: 'transform',
+              }),
+            );
+          }
         };
 
         let closeSplit: { revert: () => void; words: Element[] } | undefined;
