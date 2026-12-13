@@ -4,6 +4,8 @@ import {
   BookingApi,
   type ApiResult,
   type Currency,
+  type CreateFullDayBooking,
+  type CreatePublicBooking,
   type Hold,
   type Quote,
   type TourFormat,
@@ -23,11 +25,53 @@ export type BookingSelection = {
   quote: Quote;
   /** Chosen on the tour page; the checkout starts with it. */
   paymentKind?: 'FULL' | 'DEPOSIT';
+  /**
+   * A Desértica Full Day: several tours on one day, booked and paid together. The fields above describe the
+   * first tour; `quote` holds the day's totals.
+   */
+  fullDay?: FullDaySelection;
 };
+
+export type FullDayTour = {
+  blockId: string;
+  departureId: string;
+  tourSlug: string;
+  startsAt: string;
+  /** This tour's price before the day's discount. */
+  tourCents: number;
+  /** This tour's price with its share of the discount and transfers. */
+  totalCents: number;
+  holdToken?: string;
+};
+
+export type FullDaySelection = {
+  planSlug: string;
+  tours: FullDayTour[];
+  toursCents: number;
+  discountCents: number;
+  transferCents: number;
+};
+
+/** The full-day booking request: the checkout's booking body with one hold per tour instead of one. */
+export function fullDayBooking(
+  body: CreatePublicBooking,
+  day: FullDaySelection,
+): CreateFullDayBooking {
+  const { holdToken: _single, ...rest } = body;
+  return {
+    ...rest,
+    planSlug: day.planSlug,
+    segments: day.tours.map((t) => ({ blockId: t.blockId, holdToken: t.holdToken ?? '' })),
+  };
+}
 
 /** Message key for a failed seat hold, shared by the tour page and the cart. */
 export const holdErrorKey = (status: number): string =>
-  status === 409 ? 'booking.errorSeats' : status === 429 ? 'booking.errorBusy' : 'booking.errorGeneric';
+  status === 409
+    ? 'booking.errorSeats'
+    : status === 429
+      ? 'booking.errorBusy'
+      : 'booking.errorGeneric';
 
 /** Kept for the rest of the visit so a reload on the payment or booking page still works. */
 export type RememberedBooking = { accessToken: string };
@@ -80,7 +124,10 @@ export class BookingFlow {
 
   /** Holds the seats for `selection`, releasing any hold from an earlier choice first. */
   /** `turnstileToken`: the solved challenge when Turnstile is configured; the API refuses the hold without it. */
-  async reserve(selection: BookingSelection, turnstileToken?: string | null): Promise<ApiResult<Hold>> {
+  async reserve(
+    selection: BookingSelection,
+    turnstileToken?: string | null,
+  ): Promise<ApiResult<Hold>> {
     const previous = this.hold();
     const result = await this.api.createHold({
       departureId: selection.departureId,
@@ -102,13 +149,48 @@ export class BookingFlow {
     return result;
   }
 
+  /** Holds every tour of a full day at once; the checkout counts down with the hold that ends first. */
+  async reserveFullDay(
+    selection: BookingSelection & { fullDay: FullDaySelection },
+    turnstileToken?: string | null,
+  ): Promise<ApiResult<Hold>> {
+    const tours = selection.fullDay.tours;
+    const result = await this.api.createFullDayHolds({
+      departureIds: tours.map((t) => t.departureId),
+      seats: selection.adults + selection.children,
+      ...(turnstileToken ? { turnstileToken } : {}),
+    });
+    if (!result.ok) {
+      return result;
+    }
+
+    await this.release();
+    const holds = result.data.data;
+    const held = {
+      ...selection,
+      fullDay: {
+        ...selection.fullDay,
+        tours: tours.map((t, i) => ({ ...t, holdToken: holds[i].token })),
+      },
+    };
+    const first = [...holds].sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))[0];
+    this.selection.set(held);
+    this.hold.set(first);
+    this.write(CHECKOUT_KEY, { selection: held, hold: first });
+    this.startClock();
+    return { ok: true, data: first };
+  }
+
   /** Gives the seats back (the visitor changed their mind or left the checkout). */
   async release(): Promise<void> {
     const hold = this.hold();
+    const tokens = this.selection()?.fullDay?.tours.map((t) => t.holdToken) ?? [hold?.token];
     this.clear();
-    if (hold) {
-      await this.api.releaseHold(hold.token);
-    }
+    await Promise.all(
+      tokens
+        .filter((token): token is string => !!token)
+        .map((token) => this.api.releaseHold(token)),
+    );
   }
 
   /** Forgets the selection and hold without calling the API (the hold became a booking). */

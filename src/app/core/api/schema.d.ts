@@ -141,6 +141,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/full-day-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plantillas de full day activas
+         * @description Cada plantilla trae sus bloques en orden y los tours que se pueden elegir en cada uno. Solo se
+         *     combinan tours de la misma plantilla. Los textos y las fotos salen del CMS por `slug`.
+         */
+        get: operations["listFullDayPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/full-day-plans/{slug}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Salidas de cada bloque de un full day en una fecha
+         * @description Para cada bloque, las salidas a la venta ese día (hora de Lima) de sus tours que empiezan dentro de la
+         *     ventana del bloque, con cupo y precio. 404 si la plantilla no existe o no está activa.
+         */
+        get: operations["getFullDayAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/full-day-quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cotizar un full day
+         * @description Valida las reglas de la plantilla (un tour por bloque, salidas del mismo día dentro de la ventana de cada
+         *     bloque, en orden y con tiempo para el traslado, mínimo de tours) y cotiza cada salida. El descuento se
+         *     aplica a los tours, no al traslado. 422 si alguna regla no se cumple.
+         */
+        post: operations["createFullDayQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/full-day-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reservar un full day (un bloqueo de cupo por tour)
+         * @description Crea una reserva por tour, todas pendientes de pago y unidas en un grupo. Valida las reglas de la
+         *     plantilla igual que `createFullDayQuote`; cada reserva lleva su parte del descuento y de los traslados.
+         *     Se paga todo junto con `createBookingCulqiCharge` sobre la primera reserva y se emite una sola boleta
+         *     con una línea por tour. Después cada reserva sigue su propia política (cambio de fecha, devolución si
+         *     el tour no sale).
+         */
+        post: operations["createFullDayBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/holds": {
         parameters: {
             query?: never;
@@ -159,6 +247,28 @@ export interface paths {
          *     o no llega a `adultsMin + childrenMin` (ver `getPublicBookingRules`).
          */
         post: operations["createHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/full-day-holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bloquear el cupo de los tours de un full day
+         * @description Igual que `createHold` para varias salidas a la vez, con una sola verificación anti-robots: bloquea todas
+         *     o ninguna (409 si alguna no tiene cupo). Los bloqueos vienen en el orden de `departureIds` y se liberan
+         *     uno por uno con `releaseHold`.
+         */
+        post: operations["createFullDayHolds"];
         delete?: never;
         options?: never;
         head?: never;
@@ -245,7 +355,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cobrar con un token de Culqi (USD o PEN) */
+        /**
+         * Cobrar con un token de Culqi (USD o PEN)
+         * @description En un full day (`groupId`) cobra en un solo cargo lo pendiente de ese tipo en todas las reservas del día;
+         *     `action.parameters.amountCents` es el total del cargo.
+         */
         post: operations["createBookingCulqiCharge"];
         delete?: never;
         options?: never;
@@ -815,6 +929,45 @@ export interface paths {
         post?: never;
         /** Eliminar una fecha bloqueada */
         delete: operations["deleteBlackout"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/full-day-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar plantillas de full day */
+        get: operations["listAdminFullDayPlans"];
+        put?: never;
+        /** Crear una plantilla de full day */
+        post: operations["createFullDayPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/full-day-plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver una plantilla de full day */
+        get: operations["getFullDayPlan"];
+        /**
+         * Reemplazar una plantilla de full day
+         * @description Reemplaza la plantilla completa, bloques y tours incluidos.
+         */
+        put: operations["replaceFullDayPlan"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1988,6 +2141,66 @@ export interface components {
             endsOn: string;
             reason?: string;
         };
+        /**
+         * @description Traslado desde el bloque anterior. `EXTRA` lleva precio aparte.
+         * @enum {string}
+         */
+        FullDayTransfer: "NONE" | "INCLUDED" | "EXTRA";
+        LocalizedName: {
+            es: string;
+            en: string;
+        };
+        FullDayBlockInput: {
+            name: components["schemas"]["LocalizedName"];
+            /** @description Slug del destino en el CMS. */
+            destination: string;
+            /** @description Hora de Lima, HH:mm. */
+            startTime: string;
+            /** @description Hora de Lima, HH:mm; mayor que startTime. */
+            endTime: string;
+            /** @default true */
+            optional?: boolean;
+            transfer?: components["schemas"]["FullDayTransfer"];
+            transferMinutes?: number | null;
+            /** @description Solo con `EXTRA`; con IGV. */
+            transferUsdCents?: number | null;
+            /** @description Solo con `EXTRA`; con IGV. */
+            transferPenCents?: number | null;
+            tourRefIds: string[];
+        };
+        FullDayPlanInput: {
+            slug: string;
+            name: string;
+            /** @default true */
+            active?: boolean;
+            /** @default 10 */
+            discountPercent?: number;
+            /** @default 2 */
+            minTours?: number;
+            /** @description En el orden del día; el primero no lleva traslado. */
+            blocks: components["schemas"]["FullDayBlockInput"][];
+        };
+        FullDayBlock: components["schemas"]["FullDayBlockInput"] & {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            tours: {
+                /** Format: uuid */
+                tourRefId: string;
+                slug: string;
+                title: string;
+            }[];
+        };
+        FullDayPlan: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            active: boolean;
+            discountPercent: number;
+            minTours: number;
+            blocks: components["schemas"]["FullDayBlock"][];
+        };
         CancellationPolicyInput: {
             key: string;
             name: string;
@@ -2047,6 +2260,69 @@ export interface components {
                 refundPercent?: number;
             }[];
         };
+        PublicFullDayPlan: {
+            slug: string;
+            discountPercent: number;
+            minTours: number;
+            blocks: {
+                /** Format: uuid */
+                id: string;
+                position: number;
+                name: components["schemas"]["LocalizedName"];
+                destination: string;
+                startTime: string;
+                endTime: string;
+                optional: boolean;
+                transfer: components["schemas"]["FullDayTransfer"];
+                transferMinutes?: number | null;
+                transferUsdCents?: number | null;
+                transferPenCents?: number | null;
+                tours: {
+                    slug: string;
+                    durationHours?: number | null;
+                    /** @enum {string|null} */
+                    format?: "SHARED" | "PRIVATE" | "BOTH" | null;
+                }[];
+            }[];
+        };
+        FullDayQuoteRequest: {
+            planSlug: string;
+            currency: components["schemas"]["Currency"];
+            adults: number;
+            /** @default 0 */
+            children?: number;
+            segments: {
+                /** Format: uuid */
+                blockId: string;
+                /** Format: uuid */
+                departureId: string;
+            }[];
+        };
+        FullDayQuote: {
+            currency: components["schemas"]["Currency"];
+            segments: {
+                /** Format: uuid */
+                blockId: string;
+                /** Format: uuid */
+                departureId: string;
+                tourSlug: string;
+                /** Format: date-time */
+                startsAt: string;
+                quote: components["schemas"]["Quote"];
+                /** @description Parte del descuento del día que lleva este tour. */
+                discountCents: number;
+                /** @description Traslados `EXTRA` para llegar a este tour. */
+                transferCents: number;
+            }[];
+            /** @description Suma de los tours antes del descuento. */
+            toursCents: number;
+            discountCents: number;
+            /** @description Solo traslados `EXTRA`. */
+            transferCents: number;
+            /** @description Con IGV incluido. */
+            totalCents: number;
+            depositCents: number;
+        };
         Hold: {
             token: string;
             /** Format: uuid */
@@ -2100,8 +2376,10 @@ export interface components {
             landingPath?: string;
             referrer?: string;
         };
-        CreatePublicBooking: {
+        CreatePublicBooking: components["schemas"]["CreatePublicBookingFields"] & {
             holdToken: string;
+        };
+        CreatePublicBookingFields: {
             currency: components["schemas"]["Currency"];
             adults: number;
             /** @default 0 */
@@ -2212,6 +2490,11 @@ export interface components {
         /** @description Vista de la reserva para el cliente (sin datos internos). */
         PublicBooking: {
             reference: string;
+            /**
+             * Format: uuid
+             * @description Full day al que pertenece; sus reservas se pagan juntas.
+             */
+            groupId?: string | null;
             status: components["schemas"]["BookingStatus"];
             tourSlug: string;
             /** Format: date-time */
@@ -2258,6 +2541,24 @@ export interface components {
             /** @description Se envía como `X-Booking-Token` en las llamadas siguientes y por email. */
             accessToken: string;
             paymentOptions?: components["schemas"]["PaymentOptions"];
+        };
+        CreateFullDayBooking: components["schemas"]["CreatePublicBookingFields"] & {
+            planSlug: string;
+            segments: {
+                /** Format: uuid */
+                blockId: string;
+                holdToken: string;
+            }[];
+        };
+        FullDayBookingCreated: {
+            /** Format: uuid */
+            groupId: string;
+            /** @description Una por tour, en el orden del día. */
+            bookings: components["schemas"]["PublicBooking"][];
+            /** @description Token de la primera reserva; con él se paga todo el día. Cada reserva recibe el suyo por email. */
+            accessToken: string;
+            totalCents: number;
+            depositCents: number | null;
         };
         CulqiChargeRequest: {
             kind: components["schemas"]["PaymentKind"];
@@ -2953,6 +3254,126 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
+    listFullDayPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plantillas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicFullDayPlan"][];
+                    };
+                };
+            };
+        };
+    };
+    getFullDayAvailability: {
+        parameters: {
+            query: {
+                date: string;
+                currency: components["schemas"]["Currency"];
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Salidas por bloque */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            blockId: string;
+                            departures: (components["schemas"]["AvailableDeparture"] & {
+                                tourSlug: string;
+                            })[];
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    createFullDayQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FullDayQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Cotización */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FullDayQuote"];
+                };
+            };
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createFullDayBooking: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFullDayBooking"];
+            };
+        };
+        responses: {
+            /** @description Reservas creadas pendientes de pago */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FullDayBookingCreated"];
+                };
+            };
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            /** @description Un bloqueo de cupo expiró */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["Error"];
+        };
+    };
     createHold: {
         parameters: {
             query?: never;
@@ -2982,6 +3403,48 @@ export interface operations {
             };
             404: components["responses"]["Error"];
             /** @description Sin cupo suficiente */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    createFullDayHolds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    departureIds: string[];
+                    seats: number;
+                    turnstileToken?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Cupos bloqueados */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Hold"][];
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+            /** @description Sin cupo suficiente en alguna salida */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4097,6 +4560,106 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["Error"];
+        };
+    };
+    listAdminFullDayPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plantillas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FullDayPlan"][];
+                    };
+                };
+            };
+        };
+    };
+    createFullDayPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FullDayPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Plantilla */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FullDayPlan"];
+                };
+            };
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getFullDayPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plantilla */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FullDayPlan"];
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    replaceFullDayPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FullDayPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Plantilla */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FullDayPlan"];
+                };
+            };
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listCancellationPolicies: {

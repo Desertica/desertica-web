@@ -15,6 +15,14 @@ export type CreatePublicBooking = Schemas['CreatePublicBooking'];
 export type PublicBooking = Schemas['PublicBooking'];
 export type PublicBookingCreated = Schemas['PublicBookingCreated'];
 export type LegalDocument = Schemas['LegalDocument'];
+export type PublicFullDayPlan = Schemas['PublicFullDayPlan'];
+export type FullDayQuote = Schemas['FullDayQuote'];
+export type FullDayQuoteRequest = Schemas['FullDayQuoteRequest'];
+export type CreateFullDayBooking = Schemas['CreateFullDayBooking'];
+export type FullDayBlockDepartures = {
+  blockId: string;
+  departures: (AvailableDeparture & { tourSlug: string })[];
+};
 export type LegalDocumentWithText = Schemas['LegalDocumentWithText'];
 export type PaymentOption = PublicBooking['paymentOptions'][number];
 export type PaymentKind = Schemas['PaymentKind'];
@@ -137,6 +145,60 @@ export class BookingApi {
         params: { header: { 'Idempotency-Key': idempotencyKey } },
       }),
     );
+  }
+
+  fullDayPlans(): Promise<ApiResult<{ data: PublicFullDayPlan[] }>> {
+    return settle(this.api.GET('/public/full-day-plans'));
+  }
+
+  fullDayAvailability(
+    slug: string,
+    date: string,
+    currency: Currency,
+  ): Promise<ApiResult<{ data: FullDayBlockDepartures[] }>> {
+    return settle(
+      this.api.GET('/public/full-day-plans/{slug}/availability', {
+        params: { path: { slug }, query: { date, currency } },
+      }),
+    );
+  }
+
+  fullDayQuote(body: FullDayQuoteRequest): Promise<ApiResult<FullDayQuote>> {
+    return settle(this.api.POST('/public/full-day-quotes', { body }));
+  }
+
+  /** Holds every tour of the day at once (one Turnstile challenge for all). */
+  createFullDayHolds(body: {
+    departureIds: string[];
+    seats: number;
+    turnstileToken?: string;
+  }): Promise<ApiResult<{ data: Hold[] }>> {
+    return settle(this.api.POST('/public/full-day-holds', { body }));
+  }
+
+  /**
+   * Books the day: one booking per tour, paid together through the first one. The checkout gets that first
+   * booking with the day's totals, so it shows and charges the whole day.
+   */
+  async createFullDayBooking(
+    body: CreateFullDayBooking,
+    idempotencyKey: string,
+  ): Promise<ApiResult<PublicBookingCreated>> {
+    const result = await settle(
+      this.api.POST('/public/full-day-bookings', {
+        body,
+        params: { header: { 'Idempotency-Key': idempotencyKey } },
+      }),
+    );
+    if (!result.ok) {
+      return result;
+    }
+    const { bookings, accessToken, totalCents, depositCents } = result.data;
+    const pendingCents = bookings.reduce((sum, b) => sum + b.pendingCents, 0);
+    return {
+      ok: true,
+      data: { booking: { ...bookings[0], totalCents, depositCents, pendingCents }, accessToken },
+    };
   }
 
   requestBookingAccess(body: { reference: string; email: string }): Promise<ApiResult<void>> {

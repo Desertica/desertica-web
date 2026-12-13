@@ -121,6 +121,10 @@ describe('apiProxy', () => {
     expect(await call('/payment-links/abc_DEF-123/culqi-charge', 'POST')).toBe(200);
     expect(await call('/waivers/tok-1', 'GET')).toBe(200);
     expect(await call('/waivers/tok-1/sign', 'POST')).toBe(200);
+    expect(await call('/full-day-plans', 'GET')).toBe(200);
+    expect(await call('/full-day-plans/paracas-huacachina/availability', 'GET')).toBe(200);
+    expect(await call('/full-day-holds', 'POST')).toBe(200);
+    expect(await call('/full-day-bookings', 'POST')).toBe(200);
 
     expect(upstream.received.map((entry) => `${entry.method} ${entry.url}`)).toEqual([
       'POST /api/public/bookings/DES-2026-0001/payments/culqi-charge',
@@ -128,6 +132,10 @@ describe('apiProxy', () => {
       'POST /api/public/payment-links/abc_DEF-123/culqi-charge',
       'GET /api/public/waivers/tok-1',
       'POST /api/public/waivers/tok-1/sign',
+      'GET /api/public/full-day-plans',
+      'GET /api/public/full-day-plans/paracas-huacachina/availability',
+      'POST /api/public/full-day-holds',
+      'POST /api/public/full-day-bookings',
     ]);
     expect(upstream.received[0]?.headers['x-booking-token']).toBe('t');
     expect(upstream.received[0]?.headers['idempotency-key']).toBe('k2');

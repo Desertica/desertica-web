@@ -32,6 +32,11 @@ export const routes: Routes = [
       import('./features/products/product-detail').then((m) => m.ProductDetail),
   },
   {
+    path: 'full-days',
+    canMatch: [bookingEngineGuard],
+    loadComponent: () => import('./features/full-days/full-days').then((m) => m.FullDays),
+  },
+  {
     path: 'about',
     loadComponent: () => import('./features/about/about').then((m) => m.About),
   },

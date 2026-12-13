@@ -52,7 +52,7 @@ import { CheckoutSummary, amountToday } from './checkout-summary';
 import { CheckoutStep } from '../../core/booking/checkout-step';
 import { FloatingUi } from '../../core/layout/floating-ui';
 import { CartService } from '../../core/booking/cart';
-import { BookingFlow, type BookingSelection } from '../../core/booking/booking-flow';
+import { BookingFlow, type BookingSelection, fullDayBooking } from '../../core/booking/booking-flow';
 import { CancellationNote } from './cancellation-note';
 import { clock, depositText, formatMoney, limaDateLong, limaTime } from '../../core/booking/format';
 import { CatalogService } from '../../core/catalog/catalog';
@@ -916,7 +916,10 @@ export class Checkout {
     this.sending.set(true);
     this.error.set(null);
     this.idempotencyKey ??= crypto.randomUUID();
-    const result = await this.api.createBooking(this.payload(selection.adults, selection.children, hold.token, selection.currency, accepted as string[]), this.idempotencyKey);
+    const body = this.payload(selection.adults, selection.children, hold.token, selection.currency, accepted as string[]);
+    const result = selection.fullDay
+      ? await this.api.createFullDayBooking(fullDayBooking(body, selection.fullDay), this.idempotencyKey)
+      : await this.api.createBooking(body, this.idempotencyKey);
     this.sending.set(false);
 
     if (!result.ok) {
