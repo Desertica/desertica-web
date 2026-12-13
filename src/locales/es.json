@@ -410,6 +410,10 @@
     "preferences": "Preferencias de cookies"
   },
   "cart": {
+    "editDay": "Agregar o cambiar tours",
+    "reserveDay": "Reservar este full day",
+    "suggest": "Súmale {tour} a las {time} ese mismo día y ahorra {money}.",
+    "makeFullDay": "Armar Full Day",
     "update": "Actualizar en el carrito",
     "inTrip": "En tu viaje",
     "title": "Carrito",
@@ -422,7 +426,7 @@
     "browse": "Ver tours",
     "remove": "Quitar",
     "reserveOne": "Reservar este tour",
-    "multiNote": "Por ahora el pago es de un tour a la vez: usa «Reservar este tour» en el que quieras pagar primero.",
+    "multiNote": "Cada tour o full day se paga por separado: usa «Reservar» en el que quieras pagar primero.",
     "open": "Abrir carrito",
     "priceChanged": "El precio cambió. Revisa el nuevo total y vuelve a reservar.",
     "unavailable": "Esta salida ya no está disponible. Quítala y elige otra fecha.",

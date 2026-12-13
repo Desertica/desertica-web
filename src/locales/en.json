@@ -410,6 +410,10 @@
     "preferences": "Cookie preferences"
   },
   "cart": {
+    "editDay": "Add or change tours",
+    "reserveDay": "Book this full day",
+    "suggest": "Add {tour} at {time} that same day and save {money}.",
+    "makeFullDay": "Make it a Full Day",
     "update": "Update in cart",
     "inTrip": "In your trip",
     "title": "Cart",
@@ -422,7 +426,7 @@
     "browse": "Browse tours",
     "remove": "Remove",
     "reserveOne": "Reserve this tour",
-    "multiNote": "For now you pay for one tour at a time: use “Reserve this tour” on the one you want to pay first.",
+    "multiNote": "Each tour or full day is paid separately: use “Book” on the one you want to pay first.",
     "open": "Open cart",
     "priceChanged": "The price changed. Check the new total and reserve again.",
     "unavailable": "This departure is no longer available. Remove it and pick another date.",

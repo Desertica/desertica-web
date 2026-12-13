@@ -17,6 +17,11 @@ export type PublicBookingCreated = Schemas['PublicBookingCreated'];
 export type LegalDocument = Schemas['LegalDocument'];
 export type PublicFullDayPlan = Schemas['PublicFullDayPlan'];
 export type FullDayQuote = Schemas['FullDayQuote'];
+export type FullDaySuggestion = {
+  planSlug: string;
+  waitMinutes: number;
+  quote: FullDayQuote;
+};
 export type FullDayQuoteRequest = Schemas['FullDayQuoteRequest'];
 export type CreateFullDayBooking = Schemas['CreateFullDayBooking'];
 export type FullDayBlockDepartures = {
@@ -159,6 +164,21 @@ export class BookingApi {
     return settle(
       this.api.GET('/public/full-day-plans/{slug}/availability', {
         params: { path: { slug }, query: { date, currency } },
+      }),
+    );
+  }
+
+  /** Two-tour full days that can be built from a chosen departure, best fit first. */
+  fullDaySuggestions(
+    departureId: string,
+    party: { adults: number; children: number },
+    currency: Currency,
+  ): Promise<ApiResult<{ data: FullDaySuggestion[] }>> {
+    return settle(
+      this.api.GET('/public/full-day-suggestions', {
+        params: {
+          query: { departureId, adults: party.adults, children: party.children, currency },
+        },
       }),
     );
   }

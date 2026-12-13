@@ -1,12 +1,12 @@
 import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideMap, lucideTrash2 } from '@ng-icons/lucide';
+import { lucideCheck, lucideMap, lucidePencil, lucideSparkles, lucideTrash2 } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
-import { BookingApi } from '../../core/api/booking-api';
-import { BookingFlow, holdErrorKey, type BookingSelection } from '../../core/booking/booking-flow';
+import { BookingApi, type FullDaySuggestion } from '../../core/api/booking-api';
+import { BookingFlow, fullDaySelection, holdErrorKey, type BookingSelection, type FullDaySelection } from '../../core/booking/booking-flow';
 import { CartService } from '../../core/booking/cart';
 import { RecentTours } from '../../core/catalog/recent-tours';
 import { formatMoney, limaDateLine, limaTime } from '../../core/booking/format';
@@ -20,14 +20,15 @@ import { ChangeSelection } from './change-selection';
 import { usePageMeta } from '../../core/seo/page-meta';
 
 /**
- * The cart: tours picked on the tour pages. The payment is still one tour at a time (the API pays one
- * booking per checkout), so each item has its own "Reserve" button; with a single item that is the main action.
+ * The cart: tours picked on the tour pages and full days built on their page. Each item is paid in its own checkout
+ * (a full day pays all its tours at once), so each has its own "Reserve" button; with a single item that is the main
+ * action. A loose tour that fits a full day with another tour that same day shows that offer.
  */
 @Component({
   selector: 'app-cart',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, NgOptimizedImage, RouterLink, TranslatePipe, HlmButton, HlmCardImports, TourCard, Turnstile, ChangeSelection],
-  providers: [provideIcons({ lucideCheck, lucideMap, lucideTrash2 })],
+  providers: [provideIcons({ lucideCheck, lucideMap, lucidePencil, lucideSparkles, lucideTrash2 })],
   template: `
     <section class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:px-6">
       <h1 class="font-heading text-3xl">{{ 'cart.title' | translate: i18n.locale() }}</h1>
@@ -75,6 +76,51 @@ import { usePageMeta } from '../../core/seo/page-meta';
         <div class="grid gap-4 lg:grid-cols-3 lg:gap-x-6">
         <ul class="flex flex-col gap-4 lg:contents">
           @for (item of cart.items(); track item.departureId) {
+            @if (item.fullDay; as day) {
+            <li hlmCard class="lg:col-span-2 lg:col-start-1" [id]="'cart-day-' + item.departureId">
+              <div hlmCardContent class="flex flex-col gap-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex min-w-0 flex-col gap-1 text-sm">
+                    <p class="text-tierra text-[11px] font-semibold tracking-[0.16em] uppercase">{{ dayLabel(day) }}</p>
+                    <h2 class="font-heading text-xl">{{ 'fullDays.title' | translate: i18n.locale() }}</h2>
+                    <p>{{ date(item) }} · {{ party(item) }}</p>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    @if (day.discountCents) {
+                      <p class="text-muted-foreground text-sm tabular-nums line-through">{{ money(day.toursCents + day.transferCents, item.currency) }}</p>
+                    }
+                    <p class="font-medium tabular-nums">{{ money(item.quote.totalCents, item.currency) }}</p>
+                  </div>
+                </div>
+                <ol class="border-border flex flex-col gap-3 border-l-2 pl-4">
+                  @for (tour of day.tours; track tour.departureId) {
+                    <li class="flex items-center gap-3">
+                      @if (tourImage(tour.tourSlug); as src) {
+                        <img [ngSrc]="src" alt="" width="56" height="56" class="size-14 shrink-0 rounded-xl object-cover" />
+                      }
+                      <div class="min-w-0 text-sm">
+                        <p class="font-medium">{{ tourTitle(tour.tourSlug) | translate: i18n.locale() }}</p>
+                        <p class="text-muted-foreground tabular-nums">{{ timeOf(tour.startsAt) }}</p>
+                      </div>
+                    </li>
+                  }
+                </ol>
+                <div class="border-border flex flex-wrap items-center gap-2 border-t pt-4">
+                  <a hlmBtn variant="outline" size="sm" routerLink="/full-days" [queryParams]="{ edit: item.departureId }">
+                    <ng-icon name="lucidePencil" aria-hidden="true" />{{ 'cart.editDay' | translate: i18n.locale() }}
+                  </a>
+                  <button hlmBtn type="button" size="icon-sm" variant="ghost" class="text-muted-foreground hover:text-destructive" (click)="cart.remove(item.departureId)" [attr.aria-label]="('cart.remove' | translate: i18n.locale()) + ': ' + ('fullDays.title' | translate: i18n.locale())">
+                    <ng-icon name="lucideTrash2" aria-hidden="true" />
+                  </button>
+                  @if (cart.items().length > 1) {
+                    <button hlmBtn type="button" size="sm" class="ms-auto" [disabled]="blocked()" (click)="reserve(item)">
+                      {{ 'cart.reserveDay' | translate: i18n.locale() }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </li>
+            } @else {
             <li hlmCard class="lg:col-span-2 lg:col-start-1">
               <div hlmCardContent class="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-3 sm:grid-cols-[auto_1fr_auto]">
                 @if (image(item); as src) {
@@ -111,8 +157,18 @@ import { usePageMeta } from '../../core/seo/page-meta';
                     }
                   </div>
                 </div>
+                @if (suggestionFor(item); as offer) {
+                  <div class="bg-muted col-span-full flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md px-4 py-3 text-sm" [id]="'cart-offer-' + item.departureId">
+                    <ng-icon name="lucideSparkles" class="text-tierra shrink-0" aria-hidden="true" />
+                    <span class="min-w-0 flex-1">{{ offerText(item, offer) }}</span>
+                    <button hlmBtn type="button" size="sm" variant="outline" (click)="makeFullDay(item, offer)">
+                      {{ 'cart.makeFullDay' | translate: i18n.locale() }}
+                    </button>
+                  </div>
+                }
               </div>
             </li>
+            }
           }
         </ul>
 
@@ -177,6 +233,75 @@ export class Cart {
     return { titleKey: seen.length ? 'cart.recent' : 'cart.suggestions', tours: [...seen, ...fill].slice(0, 4) };
   });
 
+  /** The best full day each loose tour could become, asked once per change of the cart. */
+  private readonly loose = computed(() =>
+    this.cart
+      .items()
+      .filter((item) => !item.fullDay)
+      .map(({ departureId, adults, children, currency }) => ({ departureId, adults, children, currency })),
+  );
+  private readonly offers = resource({
+    params: () => (this.loose().length ? this.loose() : undefined),
+    loader: async ({ params }) => {
+      const found = await Promise.all(
+        params.map(async (p) => {
+          const result = await this.api.fullDaySuggestions(p.departureId, p, p.currency);
+          const best = result.ok ? result.data.data.find((s) => s.quote.discountCents > 0) : undefined;
+          return [p.departureId, best ?? null] as const;
+        }),
+      );
+      return new Map(found);
+    },
+  });
+
+  protected suggestionFor(item: BookingSelection): FullDaySuggestion | null {
+    return this.offers.value()?.get(item.departureId) ?? null;
+  }
+
+  /** "Add Islas Ballestas at 09:00 that same day and save US$ 20." */
+  protected offerText(item: BookingSelection, offer: FullDaySuggestion): string {
+    const added = offer.quote.segments.find((s) => s.departureId !== item.departureId)!;
+    return this.i18n
+      .t('cart.suggest')
+      .replace('{tour}', this.i18n.t(this.tourTitle(added.tourSlug)))
+      .replace('{time}', this.timeOf(added.startsAt))
+      .replace('{money}', this.money(offer.quote.discountCents, offer.quote.currency));
+  }
+
+  /** The loose tour becomes a full day with the suggested one, in its place in the cart. */
+  protected makeFullDay(item: BookingSelection, offer: FullDaySuggestion): void {
+    const leads = offer.quote.segments[0]!.departureId === item.departureId;
+    this.cart.replace(
+      item.departureId,
+      fullDaySelection(offer.planSlug, offer.quote, item, {
+        meetingPoint: leads ? item.meetingPoint : null,
+        format: leads ? item.format : undefined,
+        language: item.language,
+      }),
+    );
+  }
+
+  protected dayLabel(day: FullDaySelection): string {
+    return `Full Day · ${this.i18n.t('fullDays.toursCount').replace('{n}', String(day.tours.length))}`;
+  }
+
+  protected party(item: BookingSelection): string {
+    const people = item.adults + item.children;
+    return this.i18n.t(people === 1 ? 'fullDays.person' : 'fullDays.people').replace('{n}', String(people));
+  }
+
+  protected tourTitle(slug: string): string {
+    return this.catalog.tourById(slug)?.titleKey ?? slug;
+  }
+
+  protected tourImage(slug: string): string | null {
+    return this.catalog.tourById(slug)?.image ?? null;
+  }
+
+  protected timeOf(iso: string): string {
+    return limaTime(iso, this.i18n.locale());
+  }
+
   protected image(item: BookingSelection): string | null {
     return this.catalog.tourById(item.tourSlug)?.image ?? null;
   }
@@ -236,6 +361,9 @@ export class Cart {
     if (this.busy()) {
       return;
     }
+    if (item.fullDay) {
+      return this.reserveDay({ ...item, fullDay: item.fullDay });
+    }
 
     this.busy.set(true);
     this.error.set(null);
@@ -262,6 +390,46 @@ export class Cart {
     const result = await this.flow.reserve(current, this.captcha());
     this.busy.set(false);
     // The token is single-use: the next attempt needs a new one.
+    this.turnstile()?.reset();
+    if (!result.ok) {
+      this.error.set(holdErrorKey(result.status));
+      return;
+    }
+
+    await this.router.navigateByUrl('/checkout');
+  }
+
+  /** Same as a tour, for a whole full day: quoted again, then every tour is held at once. */
+  private async reserveDay(item: BookingSelection & { fullDay: FullDaySelection }): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    const fresh = await this.api.fullDayQuote({
+      planSlug: item.fullDay.planSlug,
+      currency: item.currency,
+      adults: item.adults,
+      children: item.children,
+      segments: item.fullDay.tours.map(({ blockId, departureId }) => ({ blockId, departureId })),
+    });
+    if (!fresh.ok) {
+      this.busy.set(false);
+      this.error.set([404, 409, 422].includes(fresh.status) ? 'cart.unavailable' : holdErrorKey(fresh.status));
+      return;
+    }
+
+    const current = fullDaySelection(item.fullDay.planSlug, fresh.data, item, {
+      meetingPoint: item.meetingPoint,
+      format: item.format,
+      language: item.language,
+    });
+    if (fresh.data.totalCents !== item.quote.totalCents) {
+      this.cart.replace(item.departureId, current);
+      this.busy.set(false);
+      this.error.set('cart.priceChanged');
+      return;
+    }
+
+    const result = await this.flow.reserveFullDay(current, this.captcha());
+    this.busy.set(false);
     this.turnstile()?.reset();
     if (!result.ok) {
       this.error.set(holdErrorKey(result.status));

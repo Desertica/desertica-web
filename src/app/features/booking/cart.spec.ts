@@ -4,7 +4,8 @@ import { tourPath } from '../../core/catalog/tours';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideSpartanHlm } from '@spartan-ng/helm/utils';
-import { BookingFlow, type BookingSelection } from '../../core/booking/booking-flow';
+import type { FullDayQuote } from '../../core/api/booking-api';
+import { BookingFlow, fullDaySelection, type BookingSelection } from '../../core/booking/booking-flow';
 import { CartService } from '../../core/booking/cart';
 import { DEPARTURE_ID, QUOTE, tomorrowDeparture } from '../../testing/booking-fixtures';
 import { mockApi } from '../../testing/mock-api';
@@ -23,6 +24,27 @@ const selection = (totalCents = QUOTE.totalCents): BookingSelection => ({
   children: 0,
   quote: { ...QUOTE, totalCents },
 });
+
+const OTHER_ID = '00000000-0000-4000-8000-0000000000b2';
+const BLOCKS = ['00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000c2'];
+
+/** Dune buggy (the cart item) and Islas Ballestas the same day, US$ 158 each before 10 % off. */
+const dayQuote = (): FullDayQuote => {
+  const startsAt = tomorrowDeparture().startsAt;
+  const later = new Date(Date.parse(startsAt) + 5 * 3_600_000).toISOString();
+  return {
+    currency: 'USD',
+    segments: [
+      { blockId: BLOCKS[0]!, departureId: DEPARTURE_ID, tourSlug: 'dune-buggy', startsAt, quote: QUOTE, discountCents: 1580, transferCents: 0 },
+      { blockId: BLOCKS[1]!, departureId: OTHER_ID, tourSlug: 'ballestas', startsAt: later, quote: QUOTE, discountCents: 1580, transferCents: 0 },
+    ],
+    toursCents: 31600,
+    discountCents: 3160,
+    transferCents: 0,
+    totalCents: 28440,
+    depositCents: 8532,
+  };
+};
 
 const hold = {
   token: 'hold-1',
@@ -44,7 +66,12 @@ describe('Cart page', () => {
   afterEach(() => mock?.restore());
 
   const mount = async (items: BookingSelection[], routes: Parameters<typeof mockApi>[0] = {}) => {
-    mock = mockApi({ 'POST /public/quotes': () => ({ body: QUOTE }), 'POST /public/holds': () => ({ status: 201, body: hold }), ...routes });
+    mock = mockApi({
+      'POST /public/quotes': () => ({ body: QUOTE }),
+      'POST /public/holds': () => ({ status: 201, body: hold }),
+      'GET /public/full-day-suggestions': () => ({ body: { data: [] } }),
+      ...routes,
+    });
     const cart = TestBed.inject(CartService);
     items.forEach((item) => cart.add(item));
     const fixture = TestBed.createComponent(Cart);
@@ -144,5 +171,37 @@ describe('Cart page', () => {
 
     expect([...el.querySelectorAll('button')].filter((b) => /Reserve this tour|Reservar este tour/.test(b.textContent ?? ''))).toHaveLength(2);
     expect(el.querySelector('#cart-multi-note')).not.toBeNull();
+  });
+
+  it('offers a full day for a loose tour and turns it into one block of the cart', async () => {
+    const { fixture, cart, el } = await mount([selection()], {
+      'GET /public/full-day-suggestions': () => ({ body: { data: [{ planSlug: 'paracas', waitMinutes: 120, quote: dayQuote() }] } }),
+    });
+    expect(el.querySelector(`#cart-offer-${DEPARTURE_ID}`)?.textContent).toMatch(/save US\$\s31\.60/);
+
+    await click(fixture, el, /Make it a Full Day/);
+    const [item] = cart.items();
+    expect(cart.items()).toHaveLength(1);
+    expect(item?.fullDay?.tours.map((t) => t.tourSlug)).toEqual(['dune-buggy', 'ballestas']);
+    expect(item?.quote.totalCents).toBe(28440);
+    const block = el.querySelector(`#cart-day-${DEPARTURE_ID}`);
+    expect(block?.textContent).toContain('Full Day · 2 tours');
+    expect(block?.querySelector('a')?.getAttribute('href')).toContain(`/full-days?edit=${DEPARTURE_ID}`);
+  });
+
+  it('quotes a full day again and holds all its tours before the checkout', async () => {
+    const day = fullDaySelection('paracas', dayQuote(), { adults: 2, children: 0 }, { language: 'es' });
+    const { fixture, el } = await mount([day], {
+      'POST /public/full-day-quotes': () => ({ body: dayQuote() }),
+      'POST /public/full-day-holds': () => ({
+        status: 201,
+        body: { data: [hold, { ...hold, token: 'hold-2', departureId: OTHER_ID }] },
+      }),
+    });
+
+    await click(fixture, el, /Continue to checkout/);
+    expect(TestBed.inject(Router).url).toBe('/checkout');
+    expect(TestBed.inject(BookingFlow).selection()?.fullDay?.tours.map((t) => t.holdToken)).toEqual(['hold-1', 'hold-2']);
+    expect(mock.calls.find((c) => c.path.endsWith('/full-day-holds'))?.body).toMatchObject({ departureIds: [DEPARTURE_ID, OTHER_ID], seats: 2 });
   });
 });

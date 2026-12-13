@@ -6,6 +6,7 @@ import {
   type Currency,
   type CreateFullDayBooking,
   type CreatePublicBooking,
+  type FullDayQuote,
   type Hold,
   type Quote,
   type TourFormat,
@@ -51,6 +52,50 @@ export type FullDaySelection = {
   discountCents: number;
   transferCents: number;
 };
+
+/**
+ * The selection for a quoted full day, as the cart and the checkout keep it: the first tour leads (its departure
+ * details are passed when known) and `quote` carries the day's total and deposit.
+ */
+export function fullDaySelection(
+  planSlug: string,
+  quote: FullDayQuote,
+  party: { adults: number; children: number },
+  first: { meetingPoint?: string | null; format?: TourFormat; language: string },
+): BookingSelection & { fullDay: FullDaySelection } {
+  const lead = quote.segments[0]!;
+  return {
+    tourSlug: lead.tourSlug,
+    departureId: lead.departureId,
+    startsAt: lead.startsAt,
+    meetingPoint: first.meetingPoint ?? null,
+    currency: quote.currency,
+    format: first.format ?? 'SHARED',
+    language: first.language,
+    adults: party.adults,
+    children: party.children,
+    quote: {
+      ...lead.quote,
+      totalCents: quote.totalCents,
+      depositCents: quote.depositCents,
+      lines: [],
+    },
+    fullDay: {
+      planSlug,
+      tours: quote.segments.map((s) => ({
+        blockId: s.blockId,
+        departureId: s.departureId,
+        tourSlug: s.tourSlug,
+        startsAt: s.startsAt,
+        tourCents: s.quote.totalCents,
+        totalCents: s.quote.totalCents - s.discountCents + s.transferCents,
+      })),
+      toursCents: quote.toursCents,
+      discountCents: quote.discountCents,
+      transferCents: quote.transferCents,
+    },
+  };
+}
 
 /** The full-day booking request: the checkout's booking body with one hold per tour instead of one. */
 export function fullDayBooking(

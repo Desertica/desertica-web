@@ -3,7 +3,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
+  input,
   resource,
   signal,
   viewChild,
@@ -16,6 +18,7 @@ import {
   lucideChevronDown,
   lucideMinus,
   lucidePlus,
+  lucideShoppingCart,
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCalendar } from '@spartan-ng/helm/calendar';
@@ -23,15 +26,18 @@ import { HlmPopoverImports } from '@spartan-ng/helm/popover';
 import {
   BookingApi,
   type FullDayBlockDepartures,
+  type FullDayQuote,
   type PublicFullDayPlan,
 } from '../../core/api/booking-api';
+import { BookingFlow, fullDaySelection, holdErrorKey } from '../../core/booking/booking-flow';
+import { CartService } from '../../core/booking/cart';
 import {
-  BookingFlow,
-  holdErrorKey,
-  type BookingSelection,
-  type FullDaySelection,
-} from '../../core/booking/booking-flow';
-import { formatMoney, limaDateLine, limaTime, localDayKey } from '../../core/booking/format';
+  formatMoney,
+  limaDateLine,
+  limaDay,
+  limaTime,
+  localDayKey,
+} from '../../core/booking/format';
 import { CatalogService } from '../../core/catalog/catalog';
 import { CurrencyService } from '../../core/currency/currency';
 import { Turnstile } from '../../core/forms/turnstile';
@@ -67,7 +73,14 @@ const tomorrow = (): Date => {
     Turnstile,
   ],
   providers: [
-    provideIcons({ lucideBus, lucideCheck, lucideChevronDown, lucideMinus, lucidePlus }),
+    provideIcons({
+      lucideBus,
+      lucideCheck,
+      lucideChevronDown,
+      lucideMinus,
+      lucidePlus,
+      lucideShoppingCart,
+    }),
     provideCalendarI18n(),
   ],
   templateUrl: './full-days.html',
@@ -76,6 +89,14 @@ export class FullDays {
   private readonly api = inject(BookingApi);
   private readonly flow = inject(BookingFlow);
   private readonly router = inject(Router);
+  protected readonly cart = inject(CartService);
+  /** `?edit=<departureId>`: the cart's full day that this page opens to change and save back. */
+  readonly edit = input<string>();
+  protected readonly editing = computed(() => {
+    const key = this.edit();
+    return key ? (this.cart.items().find((i) => i.departureId === key && i.fullDay) ?? null) : null;
+  });
+  private loaded = false;
   private readonly catalog = inject(CatalogService);
   private readonly currencies = inject(CurrencyService);
   protected readonly i18n = inject(I18nService);
@@ -99,6 +120,19 @@ export class FullDays {
   );
 
   constructor() {
+    // The cart is read after hydration: once the edited day is there, the page starts from it.
+    effect(() => {
+      const item = this.editing();
+      if (!item?.fullDay || this.loaded) {
+        return;
+      }
+      this.loaded = true;
+      const [y, m, d] = limaDay(item.startsAt).split('-').map(Number);
+      this.date.set(new Date(y!, m! - 1, d!));
+      this.adults.set(item.adults);
+      this.children.set(item.children);
+      this.picks.set(Object.fromEntries(item.fullDay.tours.map((t) => [t.blockId, t.departureId])));
+    });
     usePageMeta(() => ({
       title: this.i18n.t('fullDays.title'),
       description: this.i18n.t('fullDays.metaDescription'),
@@ -201,7 +235,16 @@ export class FullDays {
   protected step(which: 'adults' | 'children', delta: number): void {
     const target = which === 'adults' ? this.adults : this.children;
     target.set(Math.max(which === 'adults' ? 1 : 0, Math.min(20, target() + delta)));
-    this.picks.set({});
+    // Keep the tours that still have room for the group.
+    const seats = (block: string, id: string) =>
+      this.departuresByBlock()
+        .get(block)
+        ?.find((d) => d.departureId === id)?.seatsLeft ?? 0;
+    this.picks.update((picks) =>
+      Object.fromEntries(
+        Object.entries(picks).filter(([block, id]) => seats(block, id) >= this.people()),
+      ),
+    );
   }
 
   /** A translation with `{name}` placeholders filled in. */
@@ -247,48 +290,47 @@ export class FullDays {
     return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
   }
 
+  private selection(planSlug: string, quote: FullDayQuote) {
+    const lead = quote.segments[0]!;
+    const departure = this.departuresByBlock()
+      .get(lead.blockId)
+      ?.find((d) => d.departureId === lead.departureId);
+    return fullDaySelection(
+      planSlug,
+      quote,
+      { adults: this.adults(), children: this.children() },
+      {
+        meetingPoint: departure?.meetingPoint ?? null,
+        format: departure?.format,
+        language: departure?.language ?? this.i18n.locale(),
+      },
+    );
+  }
+
+  /** Keeps the day in the cart without holding seats (they are held when it is reserved); an edited day replaces itself. */
+  protected async addToCart(): Promise<void> {
+    const plan = this.plan();
+    const quote = this.quoted();
+    if (!plan || !quote || !this.enough()) {
+      return;
+    }
+    const selection = this.selection(plan.slug, quote);
+    const editing = this.editing();
+    if (editing) {
+      this.cart.replace(editing.departureId, selection);
+    } else {
+      this.cart.add(selection);
+    }
+    await this.router.navigate(['/cart']);
+  }
+
   protected async reserve(): Promise<void> {
     const plan = this.plan();
     const quote = this.quoted();
     if (!plan || !quote || !this.enough() || this.holding()) {
       return;
     }
-    const first = quote.segments[0];
-    const fullDay: FullDaySelection = {
-      planSlug: plan.slug,
-      tours: quote.segments.map((s) => ({
-        blockId: s.blockId,
-        departureId: s.departureId,
-        tourSlug: s.tourSlug,
-        startsAt: s.startsAt,
-        tourCents: s.quote.totalCents,
-        totalCents: s.quote.totalCents - s.discountCents + s.transferCents,
-      })),
-      toursCents: quote.toursCents,
-      discountCents: quote.discountCents,
-      transferCents: quote.transferCents,
-    };
-    const departure = this.departuresByBlock()
-      .get(first.blockId)
-      ?.find((d) => d.departureId === first.departureId);
-    const selection: BookingSelection & { fullDay: FullDaySelection } = {
-      tourSlug: first.tourSlug,
-      departureId: first.departureId,
-      startsAt: first.startsAt,
-      meetingPoint: departure?.meetingPoint ?? null,
-      currency: this.currency(),
-      format: departure?.format ?? 'SHARED',
-      language: departure?.language ?? this.i18n.locale(),
-      adults: this.adults(),
-      children: this.children(),
-      quote: {
-        ...first.quote,
-        totalCents: quote.totalCents,
-        depositCents: quote.depositCents,
-        lines: [],
-      },
-      fullDay,
-    };
+    const selection = this.selection(plan.slug, quote);
 
     this.holding.set(true);
     this.error.set(null);

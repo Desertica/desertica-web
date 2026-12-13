@@ -32,6 +32,7 @@ const ROUTES: readonly Route[] = [
   { method: 'GET', pattern: /^\/full-day-plans$/, write: false },
   { method: 'GET', pattern: /^\/full-day-plans\/[a-z0-9-]{1,80}\/availability$/, write: false, query: true },
   { method: 'POST', pattern: /^\/full-day-quotes$/, write: false },
+  { method: 'GET', pattern: /^\/full-day-suggestions$/, write: false, query: true },
   { method: 'POST', pattern: /^\/full-day-holds$/, write: true },
   { method: 'POST', pattern: /^\/full-day-bookings$/, write: true },
   { method: 'POST', pattern: /^\/bookings\/access$/, write: true },

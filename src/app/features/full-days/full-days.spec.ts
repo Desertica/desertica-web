@@ -3,7 +3,8 @@ import { provideRouter } from '@angular/router';
 import { provideNativeDateAdapter } from '@spartan-ng/brain/date-time';
 import { provideSpartanHlm } from '@spartan-ng/helm/utils';
 import type { PublicFullDayPlan } from '../../core/api/booking-api';
-import { departure } from '../../testing/booking-fixtures';
+import { QUOTE, departure } from '../../testing/booking-fixtures';
+import { CartService } from '../../core/booking/cart';
 import { mockApi } from '../../testing/mock-api';
 import { settle } from '../../testing/settle';
 import { FullDays } from './full-days';
@@ -68,17 +69,40 @@ describe('FullDays', () => {
       'POST /public/full-day-quotes': () => ({
         body: {
           currency: 'USD',
-          segments: [],
           toursCents: 31600,
           discountCents: 3160,
           transferCents: 0,
           totalCents: 28440,
           depositCents: 5688,
+          segments: [
+            {
+              blockId: MORNING,
+              departureId: DEP_1,
+              tourSlug: 'ballestas',
+              startsAt: '2030-01-01T12:00:00.000Z',
+              quote: QUOTE,
+              discountCents: 1580,
+              transferCents: 0,
+            },
+            {
+              blockId: AFTERNOON,
+              departureId: DEP_2,
+              tourSlug: 'dune-buggy',
+              startsAt: '2030-01-01T20:00:00.000Z',
+              quote: QUOTE,
+              discountCents: 1580,
+              transferCents: 0,
+            },
+          ],
         },
       }),
     });
     await TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideSpartanHlm(), provideNativeDateAdapter()],
+      providers: [
+        provideRouter([{ path: 'cart', children: [] }]),
+        provideSpartanHlm(),
+        provideNativeDateAdapter(),
+      ],
     }).compileComponents();
   });
 
@@ -118,5 +142,30 @@ describe('FullDays', () => {
     });
     expect(el.querySelector('#full-day-total')?.textContent).toContain('284.40');
     expect(el.querySelector<HTMLButtonElement>('#full-day-book')?.disabled).toBe(false);
+  });
+
+  it('keeps the day in the cart and opens it again to change it', async () => {
+    sessionStorage.clear();
+    const { fixture, el, cards } = await mount();
+    cards()[0]!.click();
+    cards()[1]!.click();
+    await settle(fixture);
+    el.querySelector<HTMLButtonElement>('#full-day-add')!.click();
+    await settle(fixture);
+
+    const cart = TestBed.inject(CartService);
+    const [item] = cart.items();
+    expect(item?.fullDay?.tours.map((t) => t.departureId)).toEqual([DEP_1, DEP_2]);
+    expect(item?.quote.totalCents).toBe(28440);
+
+    const again = TestBed.createComponent(FullDays);
+    again.componentRef.setInput('edit', DEP_1);
+    await settle(again);
+    const page = again.nativeElement as HTMLElement;
+    expect(page.querySelector('#full-day-book')?.textContent).toContain('Save changes');
+    expect(page.querySelector('#full-day-add')).toBeNull();
+    expect(
+      [...page.querySelectorAll('button[aria-pressed]')].map((b) => b.getAttribute('aria-pressed')),
+    ).toEqual(['true', 'true']);
   });
 });

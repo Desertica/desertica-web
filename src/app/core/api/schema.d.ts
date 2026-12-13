@@ -183,6 +183,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/full-day-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tours que se pueden sumar a una salida para armar un full day
+         * @description Para una salida ya elegida, busca las plantillas activas que tienen un bloque con ese tour en ese
+         *     horario y, en cada otro bloque, la salida del mismo día con cupo para el grupo que deja menos espera
+         *     entre los dos tours y cumple las reglas de la plantilla. Devuelve como máximo 3 sugerencias ordenadas
+         *     por espera, cada una cotizada como un full day de dos tours. Lista vacía si no hay ninguna.
+         */
+        get: operations["listFullDaySuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/full-day-quotes": {
         parameters: {
             query?: never;
@@ -3308,6 +3331,38 @@ export interface operations {
                 };
             };
             404: components["responses"]["Error"];
+        };
+    };
+    listFullDaySuggestions: {
+        parameters: {
+            query: {
+                departureId: string;
+                adults: number;
+                children?: number;
+                currency: components["schemas"]["Currency"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sugerencias */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            planSlug: string;
+                            /** @description Minutos entre el fin del primer tour y el inicio del segundo. */
+                            waitMinutes: number;
+                            quote: components["schemas"]["FullDayQuote"];
+                        }[];
+                    };
+                };
+            };
         };
     };
     createFullDayQuote: {

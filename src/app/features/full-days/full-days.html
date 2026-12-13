@@ -280,10 +280,30 @@
           class="mt-4 w-full tracking-[0.16em] uppercase"
           id="full-day-book"
           [disabled]="!enough() || !quoted() || holding()"
-          (click)="reserve()"
+          (click)="editing() ? addToCart() : reserve()"
         >
-          {{ (holding() ? 'fullDays.holding' : 'fullDays.book') | translate: locale }}
+          {{
+            (editing()
+              ? 'booking.saveChange'
+              : holding()
+                ? 'fullDays.holding'
+                : 'fullDays.book'
+            ) | translate: locale
+          }}
         </button>
+        @if (!editing()) {
+          <button
+            hlmBtn
+            type="button"
+            variant="outline"
+            class="mt-2 w-full tracking-[0.16em] uppercase"
+            id="full-day-add"
+            [disabled]="!enough() || !quoted() || holding()"
+            (click)="addToCart()"
+          >
+            {{ 'cart.add' | translate: locale }}
+          </button>
+        }
         <ul class="text-muted-foreground mt-3 flex flex-col gap-1 text-xs">
           <li class="flex gap-1.5">
             <ng-icon name="lucideCheck" class="text-primary shrink-0" aria-hidden="true" />{{
@@ -330,10 +350,27 @@
         type="button"
         class="flex-1 tracking-[0.16em] uppercase"
         [disabled]="!enough() || !quoted() || holding()"
-        (click)="reserve()"
+        (click)="editing() ? addToCart() : reserve()"
       >
-        {{ (holding() ? 'fullDays.holding' : 'fullDays.book') | translate: locale }}
+        {{
+          (editing() ? 'booking.saveChange' : holding() ? 'fullDays.holding' : 'fullDays.book')
+            | translate: locale
+        }}
       </button>
+      @if (!editing()) {
+        <button
+          hlmBtn
+          type="button"
+          variant="outline"
+          size="icon"
+          class="shrink-0"
+          [disabled]="!enough() || !quoted() || holding()"
+          (click)="addToCart()"
+          [attr.aria-label]="'cart.add' | translate: locale"
+        >
+          <ng-icon name="lucideShoppingCart" aria-hidden="true" />
+        </button>
+      }
     </div>
   }
 </div>
