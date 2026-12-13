@@ -4,11 +4,15 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  computed,
   effect,
   inject,
+  resource,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideBus } from '@ng-icons/lucide';
 import { HlmAspectRatioImports } from '@spartan-ng/helm/aspect-ratio';
 import { HlmButton, buttonVariants } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
@@ -16,7 +20,9 @@ import { afterNextGsap } from '../../core/animation/gsap';
 import { IntroService } from '../../core/animation/intro';
 import { PlanTripHover } from '../../core/animation/plan-trip-hover';
 import { SmoothScroll } from '../../core/animation/smooth-scroll';
+import { BookingApi } from '../../core/api/booking-api';
 import { CatalogService } from '../../core/catalog/catalog';
+import { PUBLIC_CONFIG } from '../../core/config/public-config';
 import {
   appendWordmarkDraw,
   prepareWordmarkDraw,
@@ -41,7 +47,9 @@ import { WordmarkSvg } from '../../core/layout/wordmark-svg';
     WordmarkSvg,
     HorizGallery,
     PlanTripHover,
+    NgIcon,
   ],
+  providers: [provideIcons({ lucideBus })],
   templateUrl: './landing.html',
   styleUrl: './landing.css',
 })
@@ -61,6 +69,43 @@ export class Landing {
   protected readonly destinations = this.catalog.destinations;
   protected readonly destRatio = 4 / 5;
   protected readonly reserveBtnClass = `${buttonVariants({ size: 'lg' })} w-fit self-start`;
+  private readonly api = inject(BookingApi);
+  private readonly engine = inject(PUBLIC_CONFIG).bookingEngineEnabled;
+  private readonly plans = resource({
+    params: () => (this.engine ? true : undefined),
+    loader: () => this.api.fullDayPlans(),
+  });
+  /** The first Full Day plan as a sample day: one tour per block, with the transfer that leads to it. */
+  protected readonly sampleDay = computed(() => {
+    const result = this.plans.value();
+    const plan = result?.ok ? result.data.data[0] : undefined;
+    if (!plan) {
+      return null;
+    }
+    const locale = this.i18n.locale();
+    const steps = plan.blocks.flatMap((block) => {
+      const tour = block.tours.map((t) => this.catalog.tourById(t.slug)).find((t) => !!t);
+      return tour
+        ? [
+            {
+              id: block.id,
+              block: block.name[locale] ?? block.name.es,
+              time: block.startTime,
+              titleKey: tour.titleKey,
+              image: tour.image,
+              transfer: block.transfer,
+            },
+          ]
+        : [];
+    });
+    return steps.length >= plan.minTours
+      ? {
+          steps,
+          percent: plan.discountPercent,
+          deal: this.i18n.t('home.fullDayDeal').replace('{n}', String(plan.minTours)),
+        }
+      : null;
+  });
   protected readonly pitchBeats = [
     'home.pitchBeat1',
     'home.pitchBeat2',

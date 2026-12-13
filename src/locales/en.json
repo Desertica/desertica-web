@@ -184,11 +184,14 @@
     "whySupport": "Stay for the dunes, the wine, and the slow morning after.",
     "featuredTitle": "Tours",
     "featuredLead": "Highlights from Huacachina, Paracas, and Nazca.",
-    "pitchKicker": "{ How we travel }",
+    "pitchKicker": "{ Desértica Full Days }",
     "pitchHeadline": "A day in Ica isn't improvised. It's built with you.",
-    "pitchBeat1": "Transfers and timing at the group's pace — no queue, no rigid package.",
-    "pitchBeat2": "Oasis, reserve, or lines: you pick the axis; we handle the rest of the day.",
-    "pitchBeat3": "One thread to book. A clear confirmation. The desert, on your hour."
+    "pitchBeat1": "Pick 2 or more tours for the same day. We line up the times and transfers.",
+    "pitchBeat2": "Oasis, reserve, or lines: you pick the tours; we build the rest of the day.",
+    "pitchBeat3": "One payment, one receipt, and 10% off.",
+    "fullDayCta": "Build your Full Day",
+    "fullDayExample": "A sample day",
+    "fullDayDeal": "{n} or more tours on the same day"
   },
   "about": {
     "heroTitle": "The desert is the destination, not the shortcut.",

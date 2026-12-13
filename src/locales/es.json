@@ -184,11 +184,14 @@
     "whySupport": "Quédate por las dunas, el vino y la mañana lenta del día siguiente.",
     "featuredTitle": "Tours",
     "featuredLead": "Los destacados de Huacachina, Paracas y Nazca.",
-    "pitchKicker": "{ Cómo viajamos }",
+    "pitchKicker": "{ Desértica Full Days }",
     "pitchHeadline": "Un día en Ica no se improvisa. Se arma contigo.",
-    "pitchBeat1": "Traslados y horarios al ritmo del grupo, sin cola ni paquete rígido.",
-    "pitchBeat2": "Oasis, reserva o líneas: eliges el eje; nosotros el resto del día.",
-    "pitchBeat3": "Un hilo para reservar. Confirmación clara. El desierto, a tu hora."
+    "pitchBeat1": "Elige 2 o más tours para el mismo día. Nosotros cuadramos horarios y traslados.",
+    "pitchBeat2": "Oasis, reserva o líneas: tú eliges los tours; nosotros armamos el resto del día.",
+    "pitchBeat3": "Un solo pago, una sola boleta y 10 % menos.",
+    "fullDayCta": "Arma tu Full Day",
+    "fullDayExample": "Un día de ejemplo",
+    "fullDayDeal": "{n} tours o más el mismo día"
   },
   "about": {
     "heroTitle": "El desierto es el destino, no el atajo.",
