@@ -124,7 +124,7 @@
         class="border-border bg-card rounded-xl border p-5 sm:p-6"
         id="home-full-day"
       >
-        <p class="text-muted-foreground text-xs font-semibold tracking-[0.16em] uppercase">
+        <p class="text-muted-foreground text-xs font-medium tracking-[0.16em] uppercase">
           {{ 'home.fullDayExample' | translate: i18n.locale() }}
         </p>
         <ol class="mt-5 flex flex-col">
@@ -156,7 +156,7 @@
                 class="size-16 shrink-0 rounded-lg object-cover"
               />
               <div class="min-w-0">
-                <p class="font-semibold">{{ step.titleKey | translate: i18n.locale() }}</p>
+                <p class="font-medium">{{ step.titleKey | translate: i18n.locale() }}</p>
                 <p class="text-muted-foreground text-sm tabular-nums">
                   {{ step.block }} · {{ step.time }}
                 </p>
@@ -164,7 +164,7 @@
             </li>
           }
         </ol>
-        <p class="border-border text-primary mt-5 border-t pt-4 text-sm font-semibold">
+        <p class="border-border text-primary mt-5 border-t pt-4 text-sm font-medium">
           {{ day.deal }}
         </p>
       </div>
