@@ -101,6 +101,7 @@ describe('Landing', () => {
     expect(el.querySelector('#home-full-day')?.textContent).toContain(
       'Get 10% off when you build your Full Day',
     );
+    expect(el.querySelector('#home-full-day')?.textContent).toContain('Transfer included');
     expect(el.querySelector('#home-full-day-cta')?.getAttribute('href')).toBe('/full-days');
   });
 });

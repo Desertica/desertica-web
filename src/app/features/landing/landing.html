@@ -130,20 +130,20 @@
         <ol class="mt-5 flex flex-col">
           @for (step of day.steps; track step.id; let first = $first) {
             @if (!first) {
-              <li
-                class="text-muted-foreground flex items-center gap-2 py-3 ps-5 text-xs"
-                aria-hidden="true"
-              >
+              <li class="text-muted-foreground flex items-center gap-4 text-xs" aria-hidden="true">
+                <span class="flex w-16 shrink-0 justify-center">
+                  <span class="border-muted-foreground/40 h-8 border-l-2 border-dashed"></span>
+                </span>
                 @if (step.transfer !== 'NONE') {
-                  <ng-icon name="lucideBus" class="shrink-0" />
-                  {{
-                    (step.transfer === 'INCLUDED'
-                      ? 'fullDays.transferIncluded'
-                      : 'fullDays.transferExtra'
-                    ) | translate: i18n.locale()
-                  }}
-                } @else {
-                  <span class="border-border h-4 border-l"></span>
+                  <span class="flex items-center gap-1.5">
+                    <ng-icon name="lucideBus" class="shrink-0" />
+                    {{
+                      (step.transfer === 'INCLUDED'
+                        ? 'home.fullDayTransfer'
+                        : 'home.fullDayTransferExtra'
+                      ) | translate: i18n.locale()
+                    }}
+                  </span>
                 }
               </li>
             }

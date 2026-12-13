@@ -191,6 +191,8 @@
     "pitchBeat3": "Un solo pago, una sola boleta y 10 % menos.",
     "fullDayCta": "Arma tu Full Day",
     "fullDayExample": "Desértica Full Days",
+    "fullDayTransfer": "Traslado incluido",
+    "fullDayTransferExtra": "Traslado con costo",
     "fullDayDeal": "Obtén {percent} % de descuento armando tu Full Day"
   },
   "about": {

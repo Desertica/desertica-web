@@ -191,6 +191,8 @@
     "pitchBeat3": "One payment, one receipt, and 10% off.",
     "fullDayCta": "Build your Full Day",
     "fullDayExample": "Desértica Full Days",
+    "fullDayTransfer": "Transfer included",
+    "fullDayTransferExtra": "Paid transfer",
     "fullDayDeal": "Get {percent}% off when you build your Full Day"
   },
   "about": {
